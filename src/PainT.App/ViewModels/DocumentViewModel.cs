@@ -25,6 +25,7 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
     {
         Document = document;
         Compositor = new Compositor(document);
+        document.DimensionsChanged += OnDimensionsChanged;
         document.StructureChanged += OnStructureChanged;
         document.ActiveLayerChanged += OnActiveLayerChanged;
         document.LayerPropertiesChanged += OnLayerPropertiesChanged;
@@ -82,7 +83,7 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
 
     public CoreDocument Document { get; }
 
-    public Compositor Compositor { get; }
+    public Compositor Compositor { get; private set; }
 
     /// <summary>Layers in display order: the top-most layer first.</summary>
     public ObservableCollection<LayerViewModel> Layers { get; } = [];
@@ -170,6 +171,7 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         Document.StructureChanged -= OnStructureChanged;
+        Document.DimensionsChanged -= OnDimensionsChanged;
         Document.ActiveLayerChanged -= OnActiveLayerChanged;
         Document.LayerPropertiesChanged -= OnLayerPropertiesChanged;
         Document.DirtyChanged -= OnDirtyChanged;
@@ -192,6 +194,15 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
     }
 
     private void OnStructureChanged(object? sender, EventArgs e) => RebuildLayers();
+
+    private void OnDimensionsChanged(object? sender, EventArgs e)
+    {
+        var oldCompositor = Compositor;
+        Compositor = new Compositor(Document);
+        oldCompositor.Dispose();
+        OnPropertyChanged(nameof(Compositor));
+        OnPropertyChanged(nameof(SizeText));
+    }
 
     private void OnActiveLayerChanged(object? sender, EventArgs e)
     {

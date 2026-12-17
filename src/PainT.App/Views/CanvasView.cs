@@ -335,6 +335,7 @@ public sealed class CanvasView : Control
         }
 
         vm.Document.Invalidated += OnDocumentInvalidated;
+        vm.Document.DimensionsChanged += OnDocumentDimensionsChanged;
         vm.ViewActionRequested += OnViewAction;
         UpdateCursor();
         if (_viewSize.Width > 0 && _viewSize.Height > 0)
@@ -355,10 +356,24 @@ public sealed class CanvasView : Control
         }
 
         vm.Document.Invalidated -= OnDocumentInvalidated;
+        vm.Document.DimensionsChanged -= OnDocumentDimensionsChanged;
         vm.ViewActionRequested -= OnViewAction;
     }
 
     private void OnDocumentInvalidated(Core.IntRect rect) => InvalidateVisual();
+
+    private void OnDocumentDimensionsChanged(object? sender, EventArgs e)
+    {
+        if (_viewSize.Width > 0 && _viewSize.Height > 0)
+        {
+            ClampOrigin();
+            NotifyView();
+        }
+        else
+        {
+            _fitPending = true;
+        }
+    }
 
     private void OnViewAction(ViewAction action)
     {

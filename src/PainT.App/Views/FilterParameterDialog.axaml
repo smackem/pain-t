@@ -1,0 +1,21 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="PainT.App.Views.FilterParameterDialog"
+        Title="Filter Settings"
+        Width="340"
+        SizeToContent="Height"
+        CanResize="False"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="16" Spacing="12">
+    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto" ColumnSpacing="12">
+      <TextBlock x:Name="ParameterLabel" Grid.Row="0" VerticalAlignment="Center" />
+      <NumericUpDown x:Name="ValueBox" Grid.Row="0" Grid.Column="1" Increment="1" FormatString="0" />
+    </Grid>
+    <TextBlock x:Name="ErrorText" IsVisible="False" Foreground="IndianRed" TextWrapping="Wrap" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Content="Apply" MinWidth="80" IsDefault="True" HorizontalContentAlignment="Center" Click="OnApply" />
+      <Button Content="Cancel" MinWidth="80" IsCancel="True" HorizontalContentAlignment="Center" Click="OnCancel" />
+    </StackPanel>
+  </StackPanel>
+</Window>

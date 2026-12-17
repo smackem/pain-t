@@ -91,6 +91,57 @@ public sealed class SelectionToolTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void FillSelectionCommands_UseChosenColorsAndAreUndoable()
+    {
+        var vm = new MainViewModel(new FakeDialogs());
+        vm.CreateDocument(new NewDocumentOptions(3, 1, BackgroundKind.Transparent));
+        var doc = vm.Document!.Document;
+        var layer = doc.ActiveLayer!;
+        vm.Settings.Foreground = Avalonia.Media.Colors.Red;
+        vm.Settings.Background = Avalonia.Media.Colors.Blue;
+        doc.Selection.SetRect(new IntRect(0, 0, 1, 1), 128);
+        doc.Selection.SetRect(new IntRect(1, 0, 1, 1));
+
+        vm.FillForegroundCommand.Execute(null);
+
+        Assert.Equal(new Rgba32(255, 0, 0, 128), layer.Pixels.GetPixel(0, 0));
+        Assert.Equal(new Rgba32(255, 0, 0, 255), layer.Pixels.GetPixel(1, 0));
+        Assert.Equal(Rgba32.Transparent, layer.Pixels.GetPixel(2, 0));
+        Assert.Equal("Fill with Foreground Color", doc.History.UndoName);
+
+        vm.UndoCommand.Execute(null);
+        Assert.Equal(Rgba32.Transparent, layer.Pixels.GetPixel(0, 0));
+        doc.Selection.Clear();
+        vm.FillBackgroundCommand.Execute(null);
+
+        Assert.Equal(new Rgba32(0, 0, 255, 255), layer.Pixels.GetPixel(0, 0));
+        Assert.Equal(new Rgba32(0, 0, 255, 255), layer.Pixels.GetPixel(2, 0));
+        vm.UndoCommand.Execute(null);
+        Assert.Equal(Rgba32.Transparent, layer.Pixels.GetPixel(2, 0));
+    }
+
+    [AvaloniaFact]
+    public void FillSelectionCommands_DoNotEditLockedOrHiddenLayers()
+    {
+        var vm = new MainViewModel(new FakeDialogs());
+        vm.CreateDocument(new NewDocumentOptions(2, 1, BackgroundKind.Transparent));
+        var doc = vm.Document!.Document;
+        var layer = doc.ActiveLayer!;
+        vm.Settings.Foreground = Avalonia.Media.Colors.Red;
+        layer.Locked = true;
+
+        vm.FillForegroundCommand.Execute(null);
+        Assert.Equal(Rgba32.Transparent, layer.Pixels.GetPixel(0, 0));
+        Assert.Equal(0, doc.History.UndoCount);
+
+        layer.Locked = false;
+        layer.Visible = false;
+        vm.FillBackgroundCommand.Execute(null);
+        Assert.Equal(Rgba32.Transparent, layer.Pixels.GetPixel(1, 0));
+        Assert.Equal(0, doc.History.UndoCount);
+    }
+
+    [AvaloniaFact]
     public void RectSelect_DragCreatesSelection_ClickDeselects_AndIsUndoable()
     {
         var (window, canvas) = Start();

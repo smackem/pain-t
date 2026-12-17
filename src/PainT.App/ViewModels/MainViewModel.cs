@@ -59,6 +59,24 @@ public sealed class MainViewModel : ObservableObject
         SelectAllCommand = new RelayCommand(SelectAll, () => Document != null);
         DeselectCommand = new RelayCommand(Deselect, () => Document != null);
         DeleteCommand = new RelayCommand(DeleteSelection, () => Document != null);
+        FillForegroundCommand = new RelayCommand(FillForegroundSelection, () => Document != null);
+        FillBackgroundCommand = new RelayCommand(FillBackgroundSelection, () => Document != null);
+        ResizeImageCommand = new AsyncRelayCommand(ResizeImageAsync, () => Document != null);
+        ResizeCanvasCommand = new AsyncRelayCommand(ResizeCanvasAsync, () => Document != null);
+        InvertColorsCommand = new RelayCommand(() => ApplyFilter(FilterKind.InvertColors), () => Document != null);
+        BlackAndWhiteCommand = new RelayCommand(() => ApplyFilter(FilterKind.BlackAndWhite), () => Document != null);
+        BrightenCommand = new AsyncRelayCommand(() => ApplyParameterizedFilterAsync(
+            FilterKind.Brighten, new FilterParameterOptions("Brighten", "Amount (%)", 10, 1, FilterOps.MaximumIntensityPercent)),
+            () => Document != null);
+        DarkenCommand = new AsyncRelayCommand(() => ApplyParameterizedFilterAsync(
+            FilterKind.Darken, new FilterParameterOptions("Darken", "Amount (%)", 10, 1, FilterOps.MaximumIntensityPercent)),
+            () => Document != null);
+        GaussianBlurCommand = new AsyncRelayCommand(() => ApplyParameterizedFilterAsync(
+            FilterKind.GaussianBlur, new FilterParameterOptions("Gaussian Blur", "Radius (px)", 2, 1, FilterOps.MaximumRadius)),
+            () => Document != null);
+        MedianBlurCommand = new AsyncRelayCommand(() => ApplyParameterizedFilterAsync(
+            FilterKind.MedianBlur, new FilterParameterOptions("Median Blur", "Radius (px)", 1, 1, FilterOps.MaximumRadius)),
+            () => Document != null);
         ZoomInCommand = new RelayCommand(() => Document?.RequestView(ViewAction.ZoomIn), () => Document != null);
         ZoomOutCommand = new RelayCommand(() => Document?.RequestView(ViewAction.ZoomOut), () => Document != null);
         ActualSizeCommand = new RelayCommand(() => Document?.RequestView(ViewAction.ActualSize), () => Document != null);
@@ -98,6 +116,26 @@ public sealed class MainViewModel : ObservableObject
     public ICommand DeselectCommand { get; }
 
     public ICommand DeleteCommand { get; }
+
+    public ICommand FillForegroundCommand { get; }
+
+    public ICommand FillBackgroundCommand { get; }
+
+    public ICommand ResizeImageCommand { get; }
+
+    public ICommand ResizeCanvasCommand { get; }
+
+    public ICommand InvertColorsCommand { get; }
+
+    public ICommand BlackAndWhiteCommand { get; }
+
+    public ICommand BrightenCommand { get; }
+
+    public ICommand DarkenCommand { get; }
+
+    public ICommand GaussianBlurCommand { get; }
+
+    public ICommand MedianBlurCommand { get; }
 
     public ICommand ZoomInCommand { get; }
 
@@ -298,6 +336,113 @@ public sealed class MainViewModel : ObservableObject
             await _dialogs.ShowErrorAsync("Cannot open file", $"{Path.GetFileName(path)}: {ex.Message}");
         }
     }
+
+    private async Task ResizeImageAsync()
+    {
+        var document = _document;
+        if (document == null)
+        {
+            return;
+        }
+
+        var options = await _dialogs.ShowResizeImageAsync(document.Document.Width, document.Document.Height);
+        if (options == null || !ReferenceEquals(document, _document))
+        {
+            return;
+        }
+
+        ActiveTool.Implementation?.FinishInteraction(document);
+        try
+        {
+            document.Document.ResizeImage(options.Width, options.Height, options.Interpolation);
+        }
+        catch (LimitExceededException ex)
+        {
+            await _dialogs.ShowErrorAsync("Cannot resize image", ex.Message);
+        }
+    }
+
+    private async Task ResizeCanvasAsync()
+    {
+        var document = _document;
+        if (document == null)
+        {
+            return;
+        }
+
+        var options = await _dialogs.ShowResizeCanvasAsync(document.Document.Width, document.Document.Height);
+        if (options == null || !ReferenceEquals(document, _document))
+        {
+            return;
+        }
+
+        ActiveTool.Implementation?.FinishInteraction(document);
+        try
+        {
+            document.Document.ResizeCanvas(options.Width, options.Height);
+        }
+        catch (LimitExceededException ex)
+        {
+            await _dialogs.ShowErrorAsync("Cannot resize canvas", ex.Message);
+        }
+    }
+
+    private async Task ApplyParameterizedFilterAsync(FilterKind filter, FilterParameterOptions options)
+    {
+        var document = _document;
+        if (document == null)
+        {
+            return;
+        }
+
+        int? parameter = await _dialogs.ShowFilterParameterAsync(options);
+        if (parameter == null || !ReferenceEquals(document, _document))
+        {
+            return;
+        }
+
+        ApplyFilter(document, filter, parameter.Value);
+    }
+
+    private void ApplyFilter(FilterKind filter, int parameter = 0) => ApplyFilter(_document, filter, parameter);
+
+    private void ApplyFilter(DocumentViewModel? document, FilterKind filter, int parameter = 0)
+    {
+        if (document == null)
+        {
+            return;
+        }
+
+        ActiveTool.Implementation?.FinishInteraction(document);
+        var layer = ToolHelpers.GetEditableLayer(document);
+        if (layer == null)
+        {
+            return;
+        }
+
+        var transaction = document.Document.History.BeginLayerEdit(FilterName(filter), layer);
+        try
+        {
+            PixelOps.ApplyFilter(document.Document, transaction, filter, parameter);
+            transaction.Commit();
+        }
+        catch (LimitExceededException ex)
+        {
+            transaction.Rollback();
+            _ = _dialogs.ShowErrorAsync("Cannot apply filter", ex.Message);
+        }
+    }
+
+    private static string FilterName(FilterKind filter) => filter switch
+    {
+        FilterKind.InvertColors => "Invert Colors",
+        FilterKind.BlackAndWhite => "Black and White",
+        FilterKind.Brighten => "Brighten",
+        FilterKind.Darken => "Darken",
+        FilterKind.GaussianBlur => "Gaussian Blur",
+        FilterKind.MedianBlur => "Median Blur",
+        _ => filter.ToString(),
+    };
 
     private async Task ExportAsync(ImageFileFormat format)
     {
@@ -585,6 +730,30 @@ public sealed class MainViewModel : ObservableObject
         transaction.Commit();
     }
 
+    private void FillForegroundSelection() => FillSelection(Settings.ForegroundRgba, "Fill with Foreground Color");
+
+    private void FillBackgroundSelection() => FillSelection(Settings.BackgroundRgba, "Fill with Background Color");
+
+    private void FillSelection(Rgba32 color, string historyName)
+    {
+        var document = _document;
+        if (document == null)
+        {
+            return;
+        }
+
+        ActiveTool.Implementation?.FinishInteraction(document);
+        var layer = ToolHelpers.GetEditableLayer(document);
+        if (layer == null)
+        {
+            return;
+        }
+
+        var transaction = document.Document.History.BeginLayerEdit(historyName, layer);
+        PixelOps.FillSelection(document.Document, transaction, color);
+        transaction.Commit();
+    }
+
     private void SelectTool(ToolViewModel tool)
     {
         if (tool.IsAvailable)
@@ -599,7 +768,10 @@ public sealed class MainViewModel : ObservableObject
                  {
                      UndoCommand, RedoCommand, ZoomInCommand, ZoomOutCommand, ActualSizeCommand,
                      FitToWindowCommand, ExportPngCommand, ExportJpegCommand, SaveCommand, SaveAsCommand, SelectAllCommand,
-                     DeselectCommand, DeleteCommand, CopyCommand, CutCommand, PasteCommand, PasteAsNewLayerCommand,
+                    DeselectCommand, DeleteCommand, FillForegroundCommand, FillBackgroundCommand,
+                     ResizeImageCommand, ResizeCanvasCommand, InvertColorsCommand, BlackAndWhiteCommand, BrightenCommand,
+                     DarkenCommand, GaussianBlurCommand, MedianBlurCommand,
+                     CopyCommand, CutCommand, PasteCommand, PasteAsNewLayerCommand,
                  })
         {
             if (command is IRelayCommand relay)

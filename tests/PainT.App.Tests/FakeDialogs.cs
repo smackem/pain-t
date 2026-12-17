@@ -11,6 +11,14 @@ internal sealed class FakeDialogs : IDialogService
 
     public NewDocumentOptions? NewOptions { get; set; }
 
+    public ResizeImageOptions? ResizeImageOptions { get; set; }
+
+    public ResizeCanvasOptions? ResizeCanvasOptions { get; set; }
+
+    public int? FilterParameterValue { get; set; }
+
+    public FilterParameterOptions? LastFilterParameterOptions { get; private set; }
+
     public string? OpenPath { get; set; }
 
     public string? ExportPath { get; set; }
@@ -36,6 +44,16 @@ internal sealed class FakeDialogs : IDialogService
     public string? LastErrorTitle { get; private set; }
 
     public Task<NewDocumentOptions?> ShowNewDocumentAsync() => Task.FromResult(NewOptions);
+
+    public Task<ResizeImageOptions?> ShowResizeImageAsync(int width, int height) => Task.FromResult(ResizeImageOptions);
+
+    public Task<ResizeCanvasOptions?> ShowResizeCanvasAsync(int width, int height) => Task.FromResult(ResizeCanvasOptions);
+
+    public Task<int?> ShowFilterParameterAsync(FilterParameterOptions options)
+    {
+        LastFilterParameterOptions = options;
+        return Task.FromResult(FilterParameterValue);
+    }
 
     public Task<UnsavedChoice> ConfirmUnsavedAsync(string documentName, bool canSave)
     {

@@ -32,6 +32,10 @@ public static class ShortcutMap
 
     public static KeyGesture DeleteAlternate => new(Key.Back);
 
+    public static KeyGesture FillForeground => new(Key.OemComma);
+
+    public static KeyGesture FillBackground => new(Key.OemPeriod);
+
     public static KeyGesture Cut => Gesture(Key.X);
 
     public static KeyGesture Copy => Gesture(Key.C);

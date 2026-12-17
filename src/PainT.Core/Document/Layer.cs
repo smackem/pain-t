@@ -20,7 +20,7 @@ public sealed class Layer
 
     public bool Locked { get; set; }
 
-    public PixelBuffer Pixels { get; }
+    public PixelBuffer Pixels { get; internal set; }
 
     public byte Opacity255 => (byte)Math.Clamp((int)Math.Round(Opacity * 255.0), 0, 255);
 

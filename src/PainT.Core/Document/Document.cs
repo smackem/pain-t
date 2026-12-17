@@ -1,5 +1,6 @@
 using PainT.Core.History;
 using PainT.Core.Persistence;
+using PainT.Core.Raster;
 
 namespace PainT.Core;
 
@@ -19,9 +20,9 @@ public sealed class Document
         History = new HistoryService(this);
     }
 
-    public int Width { get; }
+    public int Width { get; private set; }
 
-    public int Height { get; }
+    public int Height { get; private set; }
 
     public string Name
     {
@@ -36,7 +37,7 @@ public sealed class Document
     /// <summary>Path of the file this document was loaded from or saved to, if any.</summary>
     public string? FilePath { get; set; }
 
-    public SelectionMask Selection { get; }
+    public SelectionMask Selection { get; private set; }
 
     public HistoryService History { get; }
 
@@ -90,6 +91,8 @@ public sealed class Document
 
     /// <summary>Raised when the selection mask changed (including undo and redo).</summary>
     public event EventHandler? SelectionChanged;
+
+    public event EventHandler? DimensionsChanged;
 
     public static Document Create(int width, int height, Rgba32 background)
     {
@@ -153,6 +156,86 @@ public sealed class Document
         return true;
     }
 
+    /// <summary>Resizes every layer and the selection mask, recording the change as one undoable step.</summary>
+    public bool ResizeImage(int width, int height, ImageResamplingMode mode)
+    {
+        Limits.ValidateDimensions(width, height);
+        if (!Enum.IsDefined(mode))
+        {
+            throw new ArgumentOutOfRangeException(nameof(mode), mode, "Unknown image resampling mode.");
+        }
+
+        if (width == Width && height == Height)
+        {
+            return false;
+        }
+
+        long newLayerBytes = checked((long)width * height * 4 * _layers.Count);
+        Limits.ValidateDocumentBytes(newLayerBytes, MemoryLimitBytes);
+
+        var before = new DocumentDimensionsState(
+            Width,
+            Height,
+            _layers.Select(layer => layer.Pixels).ToArray(),
+            Selection.Clone());
+        var resizedLayers = _layers
+            .Select(layer => ImageResizer.Resize(layer.Pixels, width, height, mode))
+            .ToArray();
+        var resizedSelection = Selection.ResizeNearestNeighbour(width, height);
+        var after = new DocumentDimensionsState(
+            width,
+            height,
+            resizedLayers.Select(layer => layer.Clone()).ToArray(),
+            resizedSelection.Clone());
+
+        ApplyDimensions(width, height, resizedLayers, resizedSelection);
+        History.Push(new DocumentStateCommand(this, before, after, "Resize Image"));
+        return true;
+    }
+
+    /// <summary>Crops or extends the canvas at its bottom and right edges as one undoable step.</summary>
+    public bool ResizeCanvas(int width, int height)
+    {
+        Limits.ValidateDimensions(width, height);
+        if (width == Width && height == Height)
+        {
+            return false;
+        }
+
+        long newLayerBytes = checked((long)width * height * 4 * _layers.Count);
+        Limits.ValidateDocumentBytes(newLayerBytes, MemoryLimitBytes);
+
+        var before = new DocumentDimensionsState(
+            Width,
+            Height,
+            _layers.Select(layer => layer.Pixels).ToArray(),
+            Selection.Clone());
+        var resizedLayers = _layers
+            .Select(layer => CanvasResizer.ResizeTopLeft(layer.Pixels, width, height))
+            .ToArray();
+        var resizedSelection = Selection.ResizeCanvasTopLeft(width, height);
+        var after = new DocumentDimensionsState(
+            width,
+            height,
+            resizedLayers.Select(layer => layer.Clone()).ToArray(),
+            resizedSelection.Clone());
+
+        ApplyDimensions(width, height, resizedLayers, resizedSelection);
+        History.Push(new DocumentStateCommand(this, before, after, "Resize Canvas"));
+        return true;
+    }
+
+    internal void RestoreDimensions(DocumentDimensionsState state)
+    {
+        if (state.Layers.Length != _layers.Count)
+        {
+            throw new InvalidOperationException("The layer count does not match the stored document dimensions.");
+        }
+
+        var restoredLayers = state.Layers.Select(layer => layer.Clone()).ToArray();
+        ApplyDimensions(state.Width, state.Height, restoredLayers, state.Selection.Clone());
+    }
+
     internal void RestoreSelection(byte[]? data)
     {
         Selection.Restore(data);
@@ -197,6 +280,22 @@ public sealed class Document
     public void NotifyLayerPropertiesChanged()
     {
         LayerPropertiesChanged?.Invoke(this, EventArgs.Empty);
+        Invalidate(Bounds);
+    }
+
+    private void ApplyDimensions(int width, int height, PixelBuffer[] layers, SelectionMask selection)
+    {
+        Width = width;
+        Height = height;
+        for (int i = 0; i < _layers.Count; i++)
+        {
+            _layers[i].Pixels = layers[i];
+        }
+
+        Selection = selection;
+        DimensionsChanged?.Invoke(this, EventArgs.Empty);
+        StructureChanged?.Invoke(this, EventArgs.Empty);
+        SelectionChanged?.Invoke(this, EventArgs.Empty);
         Invalidate(Bounds);
     }
 

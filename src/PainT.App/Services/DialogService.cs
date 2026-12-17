@@ -37,6 +37,15 @@ public sealed class DialogService(Window owner) : IDialogService
         new NewDocumentDialog(NewDocumentOptions.DefaultWidth, NewDocumentOptions.DefaultHeight)
             .ShowDialog<NewDocumentOptions?>(owner);
 
+    public Task<ResizeImageOptions?> ShowResizeImageAsync(int width, int height) =>
+        new ResizeImageDialog(width, height).ShowDialog<ResizeImageOptions?>(owner);
+
+    public Task<ResizeCanvasOptions?> ShowResizeCanvasAsync(int width, int height) =>
+        new ResizeCanvasDialog(width, height).ShowDialog<ResizeCanvasOptions?>(owner);
+
+    public Task<int?> ShowFilterParameterAsync(FilterParameterOptions options) =>
+        new FilterParameterDialog(options).ShowDialog<int?>(owner);
+
     public async Task<UnsavedChoice> ConfirmUnsavedAsync(string documentName, bool canSave)
     {
         if (canSave)

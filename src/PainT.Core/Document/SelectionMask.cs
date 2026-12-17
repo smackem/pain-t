@@ -1,3 +1,5 @@
+using PainT.Core.Persistence;
+
 namespace PainT.Core;
 
 /// <summary>
@@ -83,6 +85,51 @@ public sealed class SelectionMask
         var copy = new SelectionMask(Width, Height);
         copy.CopyFrom(this);
         return copy;
+    }
+
+    public SelectionMask ResizeNearestNeighbour(int width, int height)
+    {
+        Limits.ValidateDimensions(width, height);
+        var resized = new SelectionMask(width, height);
+        if (_data == null)
+        {
+            return resized;
+        }
+
+        var data = resized.EnsureData();
+        for (int y = 0; y < height; y++)
+        {
+            int sourceY = Math.Min(Height - 1, (int)(((2L * y + 1) * Height) / (2L * height)));
+            for (int x = 0; x < width; x++)
+            {
+                int sourceX = Math.Min(Width - 1, (int)(((2L * x + 1) * Width) / (2L * width)));
+                data[(y * width) + x] = _data[(sourceY * Width) + sourceX];
+            }
+        }
+
+        resized.NormalizeEmpty();
+        return resized;
+    }
+
+    public SelectionMask ResizeCanvasTopLeft(int width, int height)
+    {
+        Limits.ValidateDimensions(width, height);
+        var resized = new SelectionMask(width, height);
+        if (_data == null)
+        {
+            return resized;
+        }
+
+        int copyWidth = Math.Min(Width, width);
+        int copyHeight = Math.Min(Height, height);
+        var data = resized.EnsureData();
+        for (int y = 0; y < copyHeight; y++)
+        {
+            _data.AsSpan(y * Width, copyWidth).CopyTo(data.AsSpan(y * width, copyWidth));
+        }
+
+        resized.NormalizeEmpty();
+        return resized;
     }
 
     /// <summary>Bounding box of all pixels with non-zero coverage. The whole canvas when no selection exists.</summary>

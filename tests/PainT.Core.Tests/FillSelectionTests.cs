@@ -350,6 +350,44 @@ public class FillSelectionTests
     }
 
     [Fact]
+    public void FillSelection_RespectsPartialCoverageAndColorAlpha_AndUndoes()
+    {
+        var doc = Document.Create(3, 1, new Rgba32(0, 0, 255, 255));
+        var layer = doc.ActiveLayer!;
+        doc.Selection.SetRect(new IntRect(0, 0, 1, 1), 128);
+        doc.Selection.SetRect(new IntRect(1, 0, 1, 1), 255);
+        var color = new Rgba32(255, 0, 0, 128);
+
+        var tx = doc.History.BeginLayerEdit("Fill Selection", layer);
+        PixelOps.FillSelection(doc, tx, color);
+        tx.Commit();
+
+        Assert.Equal(new Rgba32(64, 0, 191, 255), layer.Pixels.GetPixel(0, 0));
+        Assert.Equal(new Rgba32(128, 0, 127, 255), layer.Pixels.GetPixel(1, 0));
+        Assert.Equal(new Rgba32(0, 0, 255, 255), layer.Pixels.GetPixel(2, 0));
+
+        doc.History.Undo();
+        Assert.Equal(new Rgba32(0, 0, 255, 255), layer.Pixels.GetPixel(0, 0));
+        Assert.Equal(new Rgba32(0, 0, 255, 255), layer.Pixels.GetPixel(1, 0));
+        doc.History.Redo();
+        Assert.Equal(new Rgba32(64, 0, 191, 255), layer.Pixels.GetPixel(0, 0));
+    }
+
+    [Fact]
+    public void FillSelection_WithoutSelection_FillsWholeLayer()
+    {
+        var doc = Document.Create(2, 2, Rgba32.Transparent);
+        var layer = doc.ActiveLayer!;
+        var color = new Rgba32(10, 20, 30, 128);
+        var tx = doc.History.BeginLayerEdit("Fill Selection", layer);
+        PixelOps.FillSelection(doc, tx, color);
+        tx.Commit();
+
+        Assert.Equal(color, layer.Pixels.GetPixel(0, 0));
+        Assert.Equal(color, layer.Pixels.GetPixel(1, 1));
+    }
+
+    [Fact]
     public void SelectionOutline_Rectangle_HasFourSides()
     {
         var mask = new SelectionMask(20, 20);

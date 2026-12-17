@@ -1,5 +1,6 @@
 using PainT.App.ViewModels;
 using PainT.Core.Persistence;
+using PainT.Core.Raster;
 
 namespace PainT.App.Services;
 
@@ -13,6 +14,12 @@ public enum UnsavedChoice
 public interface IDialogService
 {
     Task<NewDocumentOptions?> ShowNewDocumentAsync();
+
+    Task<ResizeImageOptions?> ShowResizeImageAsync(int width, int height);
+
+    Task<ResizeCanvasOptions?> ShowResizeCanvasAsync(int width, int height);
+
+    Task<int?> ShowFilterParameterAsync(FilterParameterOptions options);
 
     Task<UnsavedChoice> ConfirmUnsavedAsync(string documentName, bool canSave);
 

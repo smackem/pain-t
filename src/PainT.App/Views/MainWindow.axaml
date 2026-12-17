@@ -39,6 +39,23 @@
         <MenuItem x:Name="SelectAllMenuItem" Header="Select _All" Command="{Binding SelectAllCommand}" />
         <MenuItem x:Name="DeselectMenuItem" Header="_Deselect" Command="{Binding DeselectCommand}" />
         <MenuItem x:Name="DeleteMenuItem" Header="Erase _Selection" Command="{Binding DeleteCommand}" />
+        <Separator />
+        <MenuItem x:Name="FillForegroundMenuItem" Header="Fill with Fore_ground Color" Command="{Binding FillForegroundCommand}" />
+        <MenuItem x:Name="FillBackgroundMenuItem" Header="Fill with _Background Color" Command="{Binding FillBackgroundCommand}" />
+      </MenuItem>
+      <MenuItem Header="_Image">
+        <MenuItem x:Name="ResizeImageMenuItem" Header="_Resize Image..." Command="{Binding ResizeImageCommand}" />
+        <MenuItem x:Name="ResizeCanvasMenuItem" Header="Resize _Canvas..." Command="{Binding ResizeCanvasCommand}" />
+      </MenuItem>
+      <MenuItem Header="_Filters">
+        <MenuItem x:Name="InvertColorsMenuItem" Header="_Invert Colors" Command="{Binding InvertColorsCommand}" />
+        <MenuItem x:Name="BlackAndWhiteMenuItem" Header="_Black and White" Command="{Binding BlackAndWhiteCommand}" />
+        <Separator />
+        <MenuItem x:Name="BrightenMenuItem" Header="_Brighten..." Command="{Binding BrightenCommand}" />
+        <MenuItem x:Name="DarkenMenuItem" Header="_Darken..." Command="{Binding DarkenCommand}" />
+        <Separator />
+        <MenuItem x:Name="GaussianBlurMenuItem" Header="_Gaussian Blur..." Command="{Binding GaussianBlurCommand}" />
+        <MenuItem x:Name="MedianBlurMenuItem" Header="_Median Blur..." Command="{Binding MedianBlurCommand}" />
       </MenuItem>
       <MenuItem Header="_View">
         <MenuItem x:Name="ZoomInMenuItem" Header="Zoom _In" Command="{Binding ZoomInCommand}" />

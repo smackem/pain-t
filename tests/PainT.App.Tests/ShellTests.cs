@@ -3,7 +3,10 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
+using PainT.App.Services;
 using PainT.App.ViewModels;
 using PainT.App.Views;
 using PainT.Core;
@@ -35,6 +38,44 @@ public class ShellTests
         Assert.Equal("Untitled — PainT", window.Title);
         Assert.Equal("1024 × 1024 px", vm.Document.SizeText);
         Assert.True(vm.Tools[0].IsActive);
+    }
+
+    [AvaloniaFact]
+    public void FillSelectionMenuItems_UseBareCommaAndPeriodGestures()
+    {
+        var window = new MainWindow();
+        var foreground = window.FindControl<MenuItem>("FillForegroundMenuItem")!;
+        var background = window.FindControl<MenuItem>("FillBackgroundMenuItem")!;
+
+        Assert.Equal(new KeyGesture(Key.OemComma), ShortcutMap.FillForeground);
+        Assert.Equal(new KeyGesture(Key.OemPeriod), ShortcutMap.FillBackground);
+        Assert.Equal(ShortcutMap.FillForeground, foreground.HotKey);
+        Assert.Equal(ShortcutMap.FillBackground, background.HotKey);
+    }
+
+    [AvaloniaFact]
+    public void ImageMenu_ProvidesResizeImageCommand()
+    {
+        var window = new MainWindow();
+        var resizeImage = window.FindControl<MenuItem>("ResizeImageMenuItem");
+        var resizeCanvas = window.FindControl<MenuItem>("ResizeCanvasMenuItem");
+
+        Assert.NotNull(resizeImage);
+        Assert.Same(window.ViewModel.ResizeImageCommand, resizeImage!.Command);
+        Assert.NotNull(resizeCanvas);
+        Assert.Same(window.ViewModel.ResizeCanvasCommand, resizeCanvas!.Command);
+    }
+
+    [AvaloniaFact]
+    public void FiltersMenu_ProvidesAllFilterCommands()
+    {
+        var window = new MainWindow();
+        Assert.Same(window.ViewModel.InvertColorsCommand, window.FindControl<MenuItem>("InvertColorsMenuItem")!.Command);
+        Assert.Same(window.ViewModel.BlackAndWhiteCommand, window.FindControl<MenuItem>("BlackAndWhiteMenuItem")!.Command);
+        Assert.Same(window.ViewModel.BrightenCommand, window.FindControl<MenuItem>("BrightenMenuItem")!.Command);
+        Assert.Same(window.ViewModel.DarkenCommand, window.FindControl<MenuItem>("DarkenMenuItem")!.Command);
+        Assert.Same(window.ViewModel.GaussianBlurCommand, window.FindControl<MenuItem>("GaussianBlurMenuItem")!.Command);
+        Assert.Same(window.ViewModel.MedianBlurCommand, window.FindControl<MenuItem>("MedianBlurMenuItem")!.Command);
     }
 
     [AvaloniaFact]
@@ -180,5 +221,31 @@ public class ShellTests
         frame = window.CaptureRenderedFrame();
         var (br, bg, bb) = ReadPixel(frame!, (int)empty.X, (int)empty.Y);
         Assert.True(bb > 200 && br < 50 && bg < 50, $"expected blue, got {br},{bg},{bb}");
+    }
+
+    [AvaloniaFact]
+    public void CanvasAndSelectionOverlay_RefreshAfterCanvasResize()
+    {
+        var window = new MainWindow();
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        var canvas = window.GetVisualDescendants().OfType<CanvasView>().Single();
+        var document = window.ViewModel.Document!.Document;
+        document.Selection.SetRect(new IntRect(2, 2, 4, 4));
+
+        document.ResizeCanvas(32, 16);
+        document.ActiveLayer!.Pixels.SetPixel(24, 8, new Rgba32(255, 0, 0, 255));
+        document.Invalidate(document.Bounds);
+        canvas.ZoomAt(4, new Point(canvas.Bounds.Width / 2, canvas.Bounds.Height / 2));
+        Dispatcher.UIThread.RunJobs();
+
+        var frame = window.CaptureRenderedFrame();
+        var point = canvas.TranslatePoint(canvas.ImageToView(new Point(24.5, 8.5)), window)!.Value;
+        var (red, green, blue) = ReadPixel(frame!, (int)point.X, (int)point.Y);
+
+        Assert.Equal((32, 16), (window.ViewModel.Document.Document.Width, window.ViewModel.Document.Document.Height));
+        Assert.Equal(255, document.Selection.Coverage(2, 2));
+        Assert.Equal(0, document.Selection.Coverage(30, 14));
+        Assert.True(red > 200 && green < 50 && blue < 50, $"expected red at resized canvas coordinate, got {red},{green},{blue}");
     }
 }
