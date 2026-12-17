@@ -33,8 +33,16 @@ public class ShellTests
         Assert.NotNull(vm.Document);
         Assert.False(vm.Document!.IsDirty);
         Assert.Equal("Untitled — PainT", window.Title);
-        Assert.Equal("1280 × 720 px", vm.Document.SizeText);
+        Assert.Equal("1024 × 1024 px", vm.Document.SizeText);
         Assert.True(vm.Tools[0].IsActive);
+    }
+
+    [AvaloniaFact]
+    public void NewDocumentDialog_DefaultsTo1024SquareCanvas()
+    {
+        var dialog = new NewDocumentDialog();
+        Assert.Equal(1024m, dialog.FindControl<NumericUpDown>("WidthBox")!.Value);
+        Assert.Equal(1024m, dialog.FindControl<NumericUpDown>("HeightBox")!.Value);
     }
 
     [AvaloniaFact]

@@ -8,7 +8,7 @@ namespace PainT.App.Views;
 public partial class NewDocumentDialog : Window
 {
     public NewDocumentDialog()
-        : this(1280, 720)
+        : this(NewDocumentOptions.DefaultWidth, NewDocumentOptions.DefaultHeight)
     {
     }
 

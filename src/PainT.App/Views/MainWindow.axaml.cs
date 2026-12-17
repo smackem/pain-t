@@ -15,7 +15,10 @@ public partial class MainWindow : Window
         InitializeComponent();
         ViewModel = new MainViewModel(new DialogService(this), AppSettings.Load(), new AvaloniaClipboardService(this));
         DataContext = ViewModel;
-        ViewModel.CreateDocument(new NewDocumentOptions(1280, 720, BackgroundKind.Transparent));
+        ViewModel.CreateDocument(new NewDocumentOptions(
+            NewDocumentOptions.DefaultWidth,
+            NewDocumentOptions.DefaultHeight,
+            BackgroundKind.Transparent));
 
         Bind(NewMenuItem, ShortcutMap.New);
         Bind(OpenMenuItem, ShortcutMap.Open);

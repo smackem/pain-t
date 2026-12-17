@@ -11,6 +11,10 @@ public enum BackgroundKind
 
 public sealed record NewDocumentOptions(int Width, int Height, BackgroundKind Background)
 {
+    public const int DefaultWidth = 1024;
+
+    public const int DefaultHeight = 1024;
+
     public Rgba32 BackgroundColor => Background switch
     {
         BackgroundKind.White => Rgba32.White,

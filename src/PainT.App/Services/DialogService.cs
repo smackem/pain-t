@@ -34,7 +34,8 @@ public sealed class DialogService(Window owner) : IDialogService
     };
 
     public Task<NewDocumentOptions?> ShowNewDocumentAsync() =>
-        new NewDocumentDialog(1280, 720).ShowDialog<NewDocumentOptions?>(owner);
+        new NewDocumentDialog(NewDocumentOptions.DefaultWidth, NewDocumentOptions.DefaultHeight)
+            .ShowDialog<NewDocumentOptions?>(owner);
 
     public async Task<UnsavedChoice> ConfirmUnsavedAsync(string documentName, bool canSave)
     {

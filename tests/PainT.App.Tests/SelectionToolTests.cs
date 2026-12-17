@@ -150,9 +150,10 @@ public sealed class SelectionToolTests : IDisposable
     {
         var (window, canvas) = Start();
         var vm = window.ViewModel;
+        var doc = vm.Document!.Document;
         Select(vm, ToolKind.RectSelect);
-        Drag(window, canvas, (1200, 700), (1400, 900));
-        Assert.Equal(new IntRect(1200, 700, 80, 20), vm.Document!.Document.Selection.Bounds);
+        Drag(window, canvas, (doc.Width - 80, doc.Height - 20), (doc.Width + 120, doc.Height + 180));
+        Assert.Equal(new IntRect(doc.Width - 80, doc.Height - 20, 80, 20), doc.Selection.Bounds);
     }
 
     [AvaloniaFact]
