@@ -37,6 +37,21 @@ public sealed class SelectionMask
         Array.Fill(_data, (byte)255);
     }
 
+    /// <summary>Inverts every coverage value; without a selection, creates an explicit empty selection.</summary>
+    public void Invert()
+    {
+        if (_data == null)
+        {
+            _data = new byte[Width * Height];
+            return;
+        }
+
+        for (int i = 0; i < _data.Length; i++)
+        {
+            _data[i] = (byte)(255 - _data[i]);
+        }
+    }
+
     /// <summary>Returns the data array, creating an empty selection when none exists.</summary>
     public byte[] EnsureData() => _data ??= new byte[Width * Height];
 
@@ -96,6 +111,7 @@ public sealed class SelectionMask
             return resized;
         }
 
+        bool wasEmpty = Array.TrueForAll(_data, static b => b == 0);
         var data = resized.EnsureData();
         for (int y = 0; y < height; y++)
         {
@@ -107,7 +123,11 @@ public sealed class SelectionMask
             }
         }
 
-        resized.NormalizeEmpty();
+        if (!wasEmpty)
+        {
+            resized.NormalizeEmpty();
+        }
+
         return resized;
     }
 
@@ -120,6 +140,7 @@ public sealed class SelectionMask
             return resized;
         }
 
+        bool wasEmpty = Array.TrueForAll(_data, static b => b == 0);
         int copyWidth = Math.Min(Width, width);
         int copyHeight = Math.Min(Height, height);
         var data = resized.EnsureData();
@@ -128,7 +149,11 @@ public sealed class SelectionMask
             _data.AsSpan(y * Width, copyWidth).CopyTo(data.AsSpan(y * width, copyWidth));
         }
 
-        resized.NormalizeEmpty();
+        if (!wasEmpty)
+        {
+            resized.NormalizeEmpty();
+        }
+
         return resized;
     }
 

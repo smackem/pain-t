@@ -37,6 +37,7 @@
         <MenuItem x:Name="PasteLayerMenuItem" Header="Paste as _New Layer" Command="{Binding PasteAsNewLayerCommand}" />
         <Separator />
         <MenuItem x:Name="SelectAllMenuItem" Header="Select _All" Command="{Binding SelectAllCommand}" />
+        <MenuItem x:Name="InvertSelectionMenuItem" Header="_Invert Selection" Command="{Binding InvertSelectionCommand}" />
         <MenuItem x:Name="DeselectMenuItem" Header="_Deselect" Command="{Binding DeselectCommand}" />
         <MenuItem x:Name="DeleteMenuItem" Header="Erase _Selection" Command="{Binding DeleteCommand}" />
         <Separator />
@@ -122,6 +123,8 @@
             <TextBlock Text="{Binding Settings.BrushOpacityText}" />
             <Slider Minimum="1" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding Settings.BrushOpacityPercent, Mode=TwoWay}" />
           </StackPanel>
+          <TextBlock IsVisible="{Binding IsGradientActive}" TextWrapping="Wrap" Opacity="0.7" FontSize="11"
+                     Text="Drag from the foreground colour to the background colour to set the gradient direction." />
         </StackPanel>
         <views:LayerPanel DataContext="{Binding Document}" />
       </DockPanel>

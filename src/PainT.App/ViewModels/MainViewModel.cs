@@ -35,6 +35,7 @@ public sealed class MainViewModel : ObservableObject
         [
             new(ToolKind.Pen, "Pen", "Pen", "✎", Key.P, new PenTool(Settings), SelectTool),
             new(ToolKind.Brush, "Brush", "Brush", "●", Key.B, new BrushTool(Settings), SelectTool),
+            new(ToolKind.Gradient, "Gradient", "Gradient", "◧", Key.G, new GradientTool(Settings), SelectTool),
             new(ToolKind.Fill, "Fill", "Fill", "◩", Key.F, new FillTool(Settings), SelectTool),
             new(ToolKind.RectSelect, "Rectangle Select", "Select", "▭", Key.S, new RectSelectTool(Settings), SelectTool),
             new(ToolKind.MagicWand, "Magic Wand", "Wand", "✦", Key.W, new MagicWandTool(Settings), SelectTool),
@@ -58,6 +59,7 @@ public sealed class MainViewModel : ObservableObject
         RedoCommand = new RelayCommand(Redo, () => Document?.CanRedo == true);
         SelectAllCommand = new RelayCommand(SelectAll, () => Document != null);
         DeselectCommand = new RelayCommand(Deselect, () => Document != null);
+        InvertSelectionCommand = new RelayCommand(InvertSelection, () => Document != null);
         DeleteCommand = new RelayCommand(DeleteSelection, () => Document != null);
         FillForegroundCommand = new RelayCommand(FillForegroundSelection, () => Document != null);
         FillBackgroundCommand = new RelayCommand(FillBackgroundSelection, () => Document != null);
@@ -114,6 +116,8 @@ public sealed class MainViewModel : ObservableObject
     public ICommand SelectAllCommand { get; }
 
     public ICommand DeselectCommand { get; }
+
+    public ICommand InvertSelectionCommand { get; }
 
     public ICommand DeleteCommand { get; }
 
@@ -209,6 +213,7 @@ public sealed class MainViewModel : ObservableObject
                 OnPropertyChanged(nameof(ActiveToolImplementation));
                 OnPropertyChanged(nameof(IsPenActive));
                 OnPropertyChanged(nameof(IsBrushActive));
+                OnPropertyChanged(nameof(IsGradientActive));
                 OnPropertyChanged(nameof(IsFillActive));
                 OnPropertyChanged(nameof(IsMoveToolActive));
                 OnPropertyChanged(nameof(IsTransformActive));
@@ -223,6 +228,8 @@ public sealed class MainViewModel : ObservableObject
     public bool IsPenActive => _activeTool.Kind == ToolKind.Pen;
 
     public bool IsBrushActive => _activeTool.Kind == ToolKind.Brush;
+
+    public bool IsGradientActive => _activeTool.Kind == ToolKind.Gradient;
 
     public bool IsFillActive => _activeTool.Kind == ToolKind.Fill;
 
@@ -711,6 +718,12 @@ public sealed class MainViewModel : ObservableObject
         _document?.Document.ChangeSelection("Deselect", mask => mask.Clear());
     }
 
+    private void InvertSelection()
+    {
+        ActiveTool.Implementation?.FinishInteraction(_document);
+        _document?.Document.ChangeSelection("Invert Selection", mask => mask.Invert());
+    }
+
     private void DeleteSelection()
     {
         if (_document == null)
@@ -768,7 +781,7 @@ public sealed class MainViewModel : ObservableObject
                  {
                      UndoCommand, RedoCommand, ZoomInCommand, ZoomOutCommand, ActualSizeCommand,
                      FitToWindowCommand, ExportPngCommand, ExportJpegCommand, SaveCommand, SaveAsCommand, SelectAllCommand,
-                    DeselectCommand, DeleteCommand, FillForegroundCommand, FillBackgroundCommand,
+                    DeselectCommand, InvertSelectionCommand, DeleteCommand, FillForegroundCommand, FillBackgroundCommand,
                      ResizeImageCommand, ResizeCanvasCommand, InvertColorsCommand, BlackAndWhiteCommand, BrightenCommand,
                      DarkenCommand, GaussianBlurCommand, MedianBlurCommand,
                      CopyCommand, CutCommand, PasteCommand, PasteAsNewLayerCommand,

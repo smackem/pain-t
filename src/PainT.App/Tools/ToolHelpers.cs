@@ -7,7 +7,7 @@ namespace PainT.App.Tools;
 
 internal static class ToolHelpers
 {
-    /// <summary>Returns the active layer when it accepts edits; otherwise sets a status notice and returns null.</summary>
+    /// <summary>Returns the active visible layer; otherwise sets a status notice and returns null.</summary>
     public static Layer? GetEditableLayer(DocumentViewModel document)
     {
         var layer = document.Document.ActiveLayer;
@@ -19,12 +19,6 @@ internal static class ToolHelpers
         if (!layer.Visible)
         {
             document.Notice = $"Layer \"{layer.Name}\" is hidden. Show it to edit it.";
-            return null;
-        }
-
-        if (layer.Locked)
-        {
-            document.Notice = $"Layer \"{layer.Name}\" is locked.";
             return null;
         }
 

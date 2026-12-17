@@ -81,6 +81,38 @@ public class DocumentTests
     }
 
     [Fact]
+    public void SelectionMask_InvertCreatesUndoableExplicitEmptySelection()
+    {
+        var doc = Document.Create(3, 2, Rgba32.Transparent);
+        var mask = doc.Selection;
+        mask.SetRect(new IntRect(1, 0, 1, 1), 128);
+
+        Assert.True(doc.ChangeSelection("Invert Selection", selection => selection.Invert()));
+
+        Assert.Equal(255, mask.Coverage(0, 0));
+        Assert.Equal(127, mask.Coverage(1, 0));
+        Assert.Equal(255, mask.Coverage(2, 0));
+        doc.History.Undo();
+        Assert.Equal(128, mask.Coverage(1, 0));
+        doc.History.Redo();
+        Assert.Equal(127, mask.Coverage(1, 0));
+
+        doc.ChangeSelection("Select All", selection => selection.SelectAll());
+        doc.ChangeSelection("Invert Selection", selection => selection.Invert());
+        Assert.True(mask.HasSelection);
+        Assert.True(mask.Bounds.IsEmpty);
+        Assert.Equal(0, mask.Coverage(0, 0));
+
+        var resized = mask.ResizeNearestNeighbour(4, 3);
+        Assert.True(resized.HasSelection);
+        Assert.True(resized.Bounds.IsEmpty);
+        doc.History.Undo();
+        Assert.Equal(255, mask.Coverage(0, 0));
+        doc.History.Redo();
+        Assert.Equal(0, mask.Coverage(0, 0));
+    }
+
+    [Fact]
     public void IntRect_IntersectAndUnion()
     {
         var a = new IntRect(0, 0, 10, 10);

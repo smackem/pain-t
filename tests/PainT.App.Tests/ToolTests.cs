@@ -276,22 +276,6 @@ public class ToolTests
     }
 
     [AvaloniaFact]
-    public void LockedLayer_BlocksPainting()
-    {
-        var (window, canvas) = Start();
-        var vm = window.ViewModel;
-        var layer = vm.Document!.Document.ActiveLayer!;
-        layer.Locked = true;
-
-        var p = ToWindow(window, canvas, 30.5, 30.5);
-        window.MouseDown(p, MouseButton.Left);
-        window.MouseUp(p, MouseButton.Left);
-
-        Assert.Equal(0, layer.Pixels.GetPixel(30, 30).A);
-        Assert.Contains("locked", vm.Document.Notice);
-    }
-
-    [AvaloniaFact]
     public void SwitchingToolMidStroke_CommitsStroke()
     {
         var (window, canvas) = Start();
@@ -310,7 +294,7 @@ public class ToolTests
     public void AllTools_AreAvailable_AndSelectable()
     {
         var vm = new MainViewModel(new FakeDialogs());
-        Assert.Equal(7, vm.Tools.Count);
+        Assert.Equal(8, vm.Tools.Count);
         foreach (var tool in vm.Tools)
         {
             Assert.True(tool.IsAvailable, tool.Name);

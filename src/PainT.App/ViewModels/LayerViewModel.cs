@@ -43,16 +43,6 @@ public sealed class LayerViewModel(DocumentViewModel owner, Layer layer) : Obser
         }
     }
 
-    public bool IsLocked
-    {
-        get => Layer.Locked;
-        set
-        {
-            owner.PrepareForEdit?.Invoke();
-            owner.Document.SetLayerLocked(Layer, value);
-        }
-    }
-
     /// <summary>Live opacity in percent. The change becomes one undo step when <see cref="CommitOpacity"/> is called.</summary>
     public double OpacityPercent
     {
@@ -68,8 +58,6 @@ public sealed class LayerViewModel(DocumentViewModel owner, Layer layer) : Obser
     public string OpacityText => $"Opacity: {OpacityPercent:0}%";
 
     public string VisibilityGlyph => Layer.Visible ? "●" : "○";
-
-    public string LockGlyph => Layer.Locked ? "🔒" : string.Empty;
 
     public void CommitOpacity()
     {

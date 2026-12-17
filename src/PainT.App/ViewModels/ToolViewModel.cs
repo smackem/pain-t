@@ -10,6 +10,7 @@ public enum ToolKind
 {
     Pen,
     Brush,
+    Gradient,
     Fill,
     RectSelect,
     MagicWand,

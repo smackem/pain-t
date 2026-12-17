@@ -7,11 +7,11 @@ The full specification is in [`PLAN.md`](PLAN.md).
 ## Features
 
 - New 1024×1024 documents with transparent or solid backgrounds, checkerboard canvas, zoom (Ctrl/Cmd + wheel, fit to window) and space-drag pan
-- Pen (1–100 px, hard edged) and Brush (size and opacity, interpolated so fast strokes leave no gaps), with Round, Pencil (16×32), Chalk (16×32) and Cell (164×164) tips
-- Flood fill with tolerance, rectangle selection and magic wand (replace / add / subtract); pixel edits respect the active selection
+- Pen (1–100 px, hard edged), Brush (size and opacity, interpolated so fast strokes leave no gaps), and a foreground-to-background linear Gradient tool; Brush tips include Round, Pencil (16×32), Chalk (16×32) and Cell (164×164)
+- Flood fill with tolerance, rectangle selection and magic wand (replace / add / subtract), plus invert selection; pixel edits respect the active selection
 - Fill a selection with the foreground or background colour
 - Move the selection outline (arrow keys nudge), move and resize selected pixels with handles (nearest neighbour)
-- Layers: add, rename, reorder, duplicate, delete, hide, lock, opacity, Normal/Multiply/Divide/Add/Subtract/Xor blend modes, merge down and flatten image
+- Layers: add, rename, reorder, duplicate, delete, hide, opacity, Normal/Multiply/Divide/Add/Subtract/Xor blend modes, merge down and flatten image
 - Resize the full image with nearest-neighbour, bilinear or bicubic interpolation, or resize the canvas while keeping existing pixels anchored at the top-left
 - Selection-aware Filters menu: Invert Colors, Black and White, Brighten, Darken, Gaussian Blur and Median Blur. Filters affect the editable active layer; parameterized filters have adjustable settings.
 - Clipboard: copy, cut, paste as floating selection or as a new layer (alpha preserved where the OS allows)
@@ -29,16 +29,17 @@ Cmd on macOS, Ctrl on Windows and Linux.
 | Undo / Redo | Z / Y (Shift+Z on macOS) |
 | Copy / Cut / Paste | C / X / V |
 | Select all / Deselect | A / D |
+| Invert selection | No shortcut |
 | Delete selection pixels | Delete |
 | Fill selection with foreground / background colour | `,` / `.` |
 | Swap foreground and background colours | `/` |
 | Apply / cancel floating pixels | Enter / Escape |
-| Tools | P pen, B brush, F fill, S select, W wand, M move selection, T transform |
+| Tools | P pen, B brush, G gradient, F fill, S select, W wand, M move selection, T transform |
 
 ## The `.s2d` project format
 
 A ZIP archive containing `manifest.json` (format id, version, canvas size, ordered layers with name, visibility,
-opacity, blend mode, lock state and SHA-256) and one raw straight-alpha RGBA file per layer under `layers/`. Opening validates
+opacity, blend mode and SHA-256) and one raw straight-alpha RGBA file per layer under `layers/`. Opening validates
 dimensions, memory use, archive paths and hashes before allocating pixel data. Saving never flattens the project.
 
 ## Build and test

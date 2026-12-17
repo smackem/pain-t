@@ -48,7 +48,7 @@ Dependency note: ImageSharp is an optional image-processing library, but its cur
 
 ## 4. Interaction and behaviour rules
 
-- Only the active unlocked layer receives paint, fill, cut and pixel transformations. Hidden layers remain in the document but do not render.
+- Only the active visible layer receives paint, fill, cut and pixel transformations. Hidden layers remain in the document but do not render.
 
 - Selection is a canvas-sized 8-bit mask. All editing operations are clipped by that mask; no selection means unrestricted editing.
 

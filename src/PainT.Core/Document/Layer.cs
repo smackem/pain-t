@@ -20,12 +20,10 @@ public sealed class Layer
 
     public LayerBlendMode BlendMode { get; set; } = LayerBlendMode.Normal;
 
-    public bool Locked { get; set; }
-
     public PixelBuffer Pixels { get; internal set; }
 
     public byte Opacity255 => (byte)Math.Clamp((int)Math.Round(Opacity * 255.0), 0, 255);
 
     /// <summary>True when painting is allowed on this layer.</summary>
-    public bool IsEditable => Visible && !Locked;
+    public bool IsEditable => Visible;
 }

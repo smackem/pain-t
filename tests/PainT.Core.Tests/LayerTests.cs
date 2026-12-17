@@ -147,7 +147,6 @@ public class LayerTests
         Assert.Equal("Below", merged.Name);
         Assert.Equal(1.0, merged.Opacity);
         Assert.True(merged.Visible);
-        Assert.False(merged.Locked);
         Assert.Equal(0, doc.ActiveLayerIndex);
         compositor.Refresh();
         Assert.Equal(originalComposite, compositor.Buffer);
@@ -265,15 +264,12 @@ public class LayerTests
         var layer = doc.Layers[1];
         doc.RenameLayer(layer, "  Sky ");
         doc.SetLayerVisible(layer, false);
-        doc.SetLayerLocked(layer, true);
         doc.SetLayerOpacity(layer, 0.25);
-        Assert.Equal(("Sky", false, true, 0.25), (layer.Name, layer.Visible, layer.Locked, layer.Opacity));
-        Assert.Equal(4, doc.History.UndoCount);
+        Assert.Equal(("Sky", false, 0.25), (layer.Name, layer.Visible, layer.Opacity));
+        Assert.Equal(3, doc.History.UndoCount);
 
         doc.History.Undo();
         Assert.Equal(1.0, layer.Opacity);
-        doc.History.Undo();
-        Assert.False(layer.Locked);
         doc.History.Undo();
         Assert.True(layer.Visible);
         doc.History.Undo();

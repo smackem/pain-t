@@ -138,15 +138,14 @@ public class LayerAndTransformTests
 
         layer.Name = "Sky";
         layer.IsVisible = false;
-        layer.IsLocked = true;
         layer.OpacityPercent = 80;
         layer.OpacityPercent = 60;
         layer.OpacityPercent = 40;
         layer.CommitOpacity();
 
         var doc = vm.Document.Document;
-        Assert.Equal(("Sky", false, true, 0.4), (doc.Layers[0].Name, doc.Layers[0].Visible, doc.Layers[0].Locked, doc.Layers[0].Opacity));
-        Assert.Equal(4, doc.History.UndoCount);
+        Assert.Equal(("Sky", false, 0.4), (doc.Layers[0].Name, doc.Layers[0].Visible, doc.Layers[0].Opacity));
+        Assert.Equal(3, doc.History.UndoCount);
         Assert.Equal("Opacity: 40%", layer.OpacityText);
 
         vm.UndoCommand.Execute(null);
@@ -430,15 +429,15 @@ public class LayerAndTransformTests
     }
 
     [AvaloniaFact]
-    public void TransformTool_OnLockedLayer_DoesNothing()
+    public void TransformTool_OnHiddenLayer_DoesNothing()
     {
         var (window, canvas, vm, _, layer) = WithSelectedSquare();
-        layer.Locked = true;
+        layer.Visible = false;
         Select(vm, ToolKind.Transform);
         Drag(window, canvas, (120, 120), (170, 150));
         Assert.False(vm.Document!.IsFloating);
         Assert.Equal(Red, layer.Pixels.GetPixel(110, 110));
-        Assert.Contains("locked", vm.Document.Notice);
+        Assert.Contains("hidden", vm.Document.Notice);
     }
 
     [AvaloniaFact]
@@ -572,15 +571,15 @@ public class LayerAndTransformTests
     }
 
     [AvaloniaFact]
-    public async Task Cut_OnLockedLayer_DoesNotTouchClipboardOrLayer()
+    public async Task Cut_OnVisibleLayerCopiesAndClearsPixels()
     {
         var clipboard = new MemoryClipboard();
         var vm = new MainViewModel(new FakeDialogs(), null, clipboard);
         vm.CreateDocument(new NewDocumentOptions(20, 20, BackgroundKind.White));
-        vm.Document!.Document.ActiveLayer!.Locked = true;
+        var layer = vm.Document!.Document.ActiveLayer!;
         await Run(vm.CutCommand);
-        Assert.Null(clipboard.Image);
-        Assert.Equal(255, vm.Document.Document.ActiveLayer!.Pixels.GetPixel(5, 5).A);
+        Assert.NotNull(clipboard.Image);
+        Assert.Equal(0, layer.Pixels.GetPixel(5, 5).A);
     }
 
     [AvaloniaFact]

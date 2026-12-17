@@ -11,7 +11,7 @@ namespace PainT.App.Tests;
 public class FilterCommandTests
 {
     [AvaloniaFact]
-    public void DirectColorFilters_RespectSelectionAndLockedLayer()
+    public void DirectColorFilters_RespectSelectionAndVisibility()
     {
         var vm = new MainViewModel(new FakeDialogs());
         vm.CreateDocument(new NewDocumentOptions(3, 1, BackgroundKind.Transparent));
@@ -34,11 +34,6 @@ public class FilterCommandTests
         Assert.Equal(new Rgba32(18, 18, 18, 40), layer.Pixels.GetPixel(0, 0));
 
         doc.History.Undo();
-        layer.Locked = true;
-        vm.InvertColorsCommand.Execute(null);
-        Assert.Equal(new Rgba32(10, 20, 30, 40), layer.Pixels.GetPixel(0, 0));
-
-        layer.Locked = false;
         layer.Visible = false;
         vm.InvertColorsCommand.Execute(null);
         Assert.Equal(new Rgba32(10, 20, 30, 40), layer.Pixels.GetPixel(0, 0));

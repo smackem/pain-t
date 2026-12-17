@@ -49,9 +49,6 @@ public sealed class ProjectLayerEntry
     [JsonConverter(typeof(JsonStringEnumConverter<LayerBlendMode>))]
     public LayerBlendMode BlendMode { get; set; } = LayerBlendMode.Normal;
 
-    [JsonPropertyName("locked")]
-    public bool Locked { get; set; }
-
     /// <summary>Archive path of the raw straight-alpha RGBA8 pixel data, <c>layers/&lt;32 hex digits&gt;.bin</c>.</summary>
     [JsonPropertyName("file")]
     public string? File { get; set; }

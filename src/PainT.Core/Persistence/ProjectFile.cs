@@ -60,7 +60,6 @@ public static partial class ProjectFile
                 Visible = layer.Visible,
                 Opacity = layer.Opacity,
                 BlendMode = layer.BlendMode,
-                Locked = layer.Locked,
                 File = file,
                 Sha256 = Convert.ToHexStringLower(SHA256.HashData(data)),
             });
@@ -179,7 +178,6 @@ public static partial class ProjectFile
                 Visible = meta.Visible,
                 Opacity = meta.Opacity,
                 BlendMode = meta.BlendMode,
-                Locked = meta.Locked,
             };
             document.InsertLayer(layer);
         }

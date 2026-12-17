@@ -66,7 +66,6 @@ public class ImageResizeTests
         bottom.Pixels.SetPixel(0, 0, Red);
         bottom.Pixels.SetPixel(1, 0, Blue);
         var top = doc.CreateLayer("Ink");
-        top.Locked = true;
         top.Pixels.SetPixel(1, 0, Rgba32.White);
         doc.Selection.SetRect(new IntRect(0, 0, 1, 1));
 
@@ -77,7 +76,6 @@ public class ImageResizeTests
         Assert.Equal("Base", bottom.Name);
         Assert.False(bottom.Visible);
         Assert.Equal(0.4, bottom.Opacity);
-        Assert.True(top.Locked);
         Assert.Same(top, doc.ActiveLayer);
         Assert.Equal(Red, bottom.Pixels.GetPixel(0, 0));
         Assert.Equal(Red, bottom.Pixels.GetPixel(1, 0));

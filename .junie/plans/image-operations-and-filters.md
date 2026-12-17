@@ -12,7 +12,7 @@ Add Shift-constrained straight-line drawing with 5° angle snapping to the Pen a
 - Snap the line direction to the nearest 5° increment relative to the horizontal axis, preserving the pointer's distance from the drag origin.
 - Show a live line preview as the pointer moves; replace the prior preview rather than accumulating marks, then commit the final snapped line on pointer-up as one undoable stroke.
 - Without Shift, drawing remains the existing interpolated freehand stroke.
-- Straight lines retain the selected tool's color (including right-button background color), width/size, opacity, brush tip, selection clipping, and existing locked/hidden-layer protections.
+- Straight lines retain the selected tool's color (including right-button background color), width/size, opacity, brush tip, selection clipping, and existing hidden-layer protections.
 
 ### Scope
 - Keep the existing Core/App project split and shared `StrokeTool` implementation for Pen and Brush.
@@ -61,7 +61,7 @@ Run focused Core stroke and App tool tests, then `dotnet test PainT.sln`. Verify
 ### Key Scenarios
 - Shift-drag with Pen and Brush produces a straight line whose endpoint direction is snapped to the nearest 5° increment from horizontal while retaining pointer distance, with one undo/redo operation.
 - Angle snapping works across horizontal, vertical, diagonal, negative-slope, and near-increment boundary directions.
-- Moving the endpoint repeatedly leaves only the latest snapped line preview, while selection clipping and the active layer's lock/visibility safeguards remain effective.
+- Moving the endpoint repeatedly leaves only the latest snapped line preview, while selection clipping and the active layer's visibility safeguards remain effective.
 - Brush size, opacity, tip preset, foreground/background color selection, and existing no-Shift freehand strokes behave as before.
 
 ### Test Changes
@@ -82,5 +82,5 @@ Core can redraw a constrained stroke from a fixed anchor without leaving pixels 
 Pen and Brush provide a live Shift-constrained line snapped to 5° increments from pointer-down to pointer-up and commit it as one undoable stroke.
 
 - Update shared `StrokeTool` to select constrained mode when Shift is held for the gesture, retain the anchor, snap the current pointer direction to the nearest 5° while preserving distance, and replace the preview on pointer movement.
-- Preserve the existing incremental freehand path when Shift is not held, along with pen hardness, brush presets, size, opacity, right-button color, and layer safeguards.
+- Preserve the existing incremental freehand path when Shift is not held, along with pen hardness, brush presets, size, opacity, right-button color, and visibility safeguards.
 - Add Avalonia headless tests for both tools, snapped endpoint geometry and angle boundaries, repeated preview updates, no-Shift regression, and one-step undo/redo.

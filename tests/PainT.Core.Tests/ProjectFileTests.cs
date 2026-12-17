@@ -35,7 +35,6 @@ public sealed class ProjectFileTests : IDisposable
 
         var top = doc.AddLayer("Top");
         top.BlendMode = LayerBlendMode.Xor;
-        top.Locked = true;
         top.Pixels.Fill(new IntRect(5, 5, 10, 10), new Rgba32(0, 0, 255, 128));
         doc.ActiveLayerIndex = 1;
         return doc;
@@ -52,7 +51,6 @@ public sealed class ProjectFileTests : IDisposable
             Assert.Equal(e.Id, a.Id);
             Assert.Equal(e.Name, a.Name);
             Assert.Equal(e.Visible, a.Visible);
-            Assert.Equal(e.Locked, a.Locked);
             Assert.Equal(e.Opacity, a.Opacity);
             Assert.Equal(e.BlendMode, a.BlendMode);
             Assert.Equal(e.Pixels.Data, a.Pixels.Data);
@@ -62,7 +60,7 @@ public sealed class ProjectFileTests : IDisposable
     }
 
     [Fact]
-    public void SaveAndReopen_PreservesOrderNamesVisibilityOpacityLockAndPixels()
+    public void SaveAndReopen_PreservesOrderNamesVisibilityOpacityAndPixels()
     {
         // AC-08
         var doc = SampleDocument();
@@ -118,9 +116,24 @@ public sealed class ProjectFileTests : IDisposable
         Assert.Equal(3, layers.GetArrayLength());
         Assert.Equal("Divide", layers[1].GetProperty("blendMode").GetString());
         Assert.Equal("Xor", layers[2].GetProperty("blendMode").GetString());
+        Assert.False(layers[0].TryGetProperty("locked", out _));
         string file = layers[0].GetProperty("file").GetString()!;
         Assert.Matches("^layers/[0-9a-f]{32}\\.bin$", file);
         Assert.Equal(64, layers[0].GetProperty("sha256").GetString()!.Length);
+    }
+
+    [Fact]
+    public void LegacyLockMetadata_IsIgnoredWhenLoading()
+    {
+        var manifest = ValidManifest();
+        string rawManifest = JsonSerializer.Serialize(manifest)
+            .Replace("\"visible\": true", "\"visible\": true, \"locked\": true", StringComparison.Ordinal);
+
+        var loaded = ProjectFile.Read(new MemoryStream(BuildArchive(manifest, rawManifest: rawManifest)));
+
+        Assert.Single(loaded.Layers);
+        Assert.True(loaded.Layers[0].Visible);
+        Assert.True(loaded.Layers[0].IsEditable);
     }
 
     // ---- corrupt and hostile files -------------------------------------------------------------

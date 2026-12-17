@@ -121,20 +121,53 @@ public sealed class SelectionToolTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void FillSelectionCommands_DoNotEditLockedOrHiddenLayers()
+    public void InvertSelectionCommand_InvertsCoverageAndSupportsAnUndoableEmptySelection()
+    {
+        var vm = new MainViewModel(new FakeDialogs());
+        vm.CreateDocument(new NewDocumentOptions(3, 1, BackgroundKind.Transparent));
+        var doc = vm.Document!.Document;
+        var layer = doc.ActiveLayer!;
+        doc.Selection.SetRect(new IntRect(1, 0, 1, 1), 128);
+
+        vm.InvertSelectionCommand.Execute(null);
+
+        Assert.Equal(255, doc.Selection.Coverage(0, 0));
+        Assert.Equal(127, doc.Selection.Coverage(1, 0));
+        Assert.Equal(255, doc.Selection.Coverage(2, 0));
+        vm.UndoCommand.Execute(null);
+        Assert.Equal(128, doc.Selection.Coverage(1, 0));
+        vm.RedoCommand.Execute(null);
+        Assert.Equal(127, doc.Selection.Coverage(1, 0));
+
+        doc.Selection.Clear();
+        vm.InvertSelectionCommand.Execute(null);
+        Assert.True(doc.Selection.HasSelection);
+        Assert.True(doc.Selection.Bounds.IsEmpty);
+        vm.FillForegroundCommand.Execute(null);
+        Assert.Equal(Rgba32.Transparent, layer.Pixels.GetPixel(0, 0));
+        Assert.Equal(2, doc.History.UndoCount);
+
+        vm.UndoCommand.Execute(null);
+        Assert.False(doc.Selection.HasSelection);
+        vm.RedoCommand.Execute(null);
+        Assert.True(doc.Selection.Bounds.IsEmpty);
+    }
+
+    [AvaloniaFact]
+    public void FillSelectionCommands_EditVisibleLayerAndRespectVisibility()
     {
         var vm = new MainViewModel(new FakeDialogs());
         vm.CreateDocument(new NewDocumentOptions(2, 1, BackgroundKind.Transparent));
         var doc = vm.Document!.Document;
         var layer = doc.ActiveLayer!;
         vm.Settings.Foreground = Avalonia.Media.Colors.Red;
-        layer.Locked = true;
 
         vm.FillForegroundCommand.Execute(null);
-        Assert.Equal(Rgba32.Transparent, layer.Pixels.GetPixel(0, 0));
-        Assert.Equal(0, doc.History.UndoCount);
+        Assert.Equal(new Rgba32(255, 0, 0, 255), layer.Pixels.GetPixel(0, 0));
+        Assert.Equal(1, doc.History.UndoCount);
 
-        layer.Locked = false;
+        vm.UndoCommand.Execute(null);
+        Assert.Equal(Rgba32.Transparent, layer.Pixels.GetPixel(0, 0));
         layer.Visible = false;
         vm.FillBackgroundCommand.Execute(null);
         Assert.Equal(Rgba32.Transparent, layer.Pixels.GetPixel(1, 0));
@@ -264,16 +297,16 @@ public sealed class SelectionToolTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void Delete_OnLockedLayer_ShowsNoticeAndChangesNothing()
+    public void Delete_OnHiddenLayer_ShowsNoticeAndChangesNothing()
     {
         var (window, _) = Start();
         var vm = window.ViewModel;
         var layer = vm.Document!.Document.ActiveLayer!;
         layer.Pixels.Fill(new IntRect(0, 0, 10, 10), Rgba32.Black);
-        layer.Locked = true;
+        layer.Visible = false;
         vm.DeleteCommand.Execute(null);
         Assert.Equal(255, layer.Pixels.GetPixel(5, 5).A);
-        Assert.Contains("locked", vm.Document.Notice);
+        Assert.Contains("hidden", vm.Document.Notice);
     }
 
     [AvaloniaFact]

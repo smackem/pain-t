@@ -145,6 +145,8 @@ public sealed class ProjectSaveTests : IDisposable
         var vm = NewVm(new FakeDialogs());
         Assert.True(vm.TrySelectToolByKey(Avalonia.Input.Key.B));
         Assert.Equal(ToolKind.Brush, vm.ActiveTool.Kind);
+        Assert.True(vm.TrySelectToolByKey(Avalonia.Input.Key.G));
+        Assert.Equal(ToolKind.Gradient, vm.ActiveTool.Kind);
         Assert.True(vm.TrySelectToolByKey(Avalonia.Input.Key.T));
         Assert.Equal(ToolKind.Transform, vm.ActiveTool.Kind);
         Assert.False(vm.TrySelectToolByKey(Avalonia.Input.Key.Q));

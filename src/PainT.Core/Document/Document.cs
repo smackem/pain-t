@@ -343,7 +343,6 @@ public sealed class Document
             Visible = source.Visible,
             Opacity = source.Opacity,
             BlendMode = source.BlendMode,
-            Locked = source.Locked,
         };
         StructuralEdit("Duplicate Layer", () =>
         {
@@ -446,9 +445,6 @@ public sealed class Document
 
     public void SetLayerVisible(Layer layer, bool visible) =>
         SetLayerProperty(layer, visible ? "Show Layer" : "Hide Layer", static l => l.Visible, static (l, v) => l.Visible = v, visible);
-
-    public void SetLayerLocked(Layer layer, bool locked) =>
-        SetLayerProperty(layer, locked ? "Lock Layer" : "Unlock Layer", static l => l.Locked, static (l, v) => l.Locked = v, locked);
 
     public void SetLayerOpacity(Layer layer, double opacity) =>
         SetLayerProperty(layer, "Layer Opacity", static l => l.Opacity, static (l, v) => l.Opacity = v, Math.Clamp(opacity, 0, 1));

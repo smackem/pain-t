@@ -54,6 +54,26 @@ public class ShellTests
     }
 
     [AvaloniaFact]
+    public void InvertSelectionMenuItem_UsesItsViewModelCommand()
+    {
+        var window = new MainWindow();
+
+        Assert.Same(window.ViewModel.InvertSelectionCommand, window.FindControl<MenuItem>("InvertSelectionMenuItem")!.Command);
+    }
+
+    [AvaloniaFact]
+    public void LayerPanel_DoesNotExposeLayerLockingControls()
+    {
+        var window = new MainWindow();
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        var panel = window.GetVisualDescendants().OfType<LayerPanel>().Single();
+
+        Assert.DoesNotContain(panel.GetVisualDescendants().OfType<CheckBox>(), control => Equals(control.Content, "Locked"));
+        Assert.DoesNotContain(panel.GetVisualDescendants().OfType<TextBlock>(), control => control.Text == "🔒");
+    }
+
+    [AvaloniaFact]
     public void MainWindow_FillShortcutsWorkBeforeOpeningMenu()
     {
         var window = new MainWindow();
