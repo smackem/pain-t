@@ -6,11 +6,14 @@ The full specification is in [`PLAN.md`](PLAN.md).
 
 ## Features
 
-- Documents with transparent or solid backgrounds, checkerboard canvas, zoom (Ctrl/Cmd + wheel, fit to window) and space-drag pan
-- Pen (1-100 px, hard edged) and Brush (size and opacity, interpolated so fast strokes leave no gaps)
-- Flood fill with tolerance, rectangle selection and magic wand (replace / add / subtract), all edits clipped by the selection
+- New 1024×1024 documents with transparent or solid backgrounds, checkerboard canvas, zoom (Ctrl/Cmd + wheel, fit to window) and space-drag pan
+- Pen (1–100 px, hard edged) and Brush (size and opacity, interpolated so fast strokes leave no gaps), with Round, Pencil (16×32), Chalk (16×32) and Cell (164×164) tips
+- Flood fill with tolerance, rectangle selection and magic wand (replace / add / subtract); pixel edits respect the active selection
+- Fill a selection with the foreground or background colour
 - Move the selection outline (arrow keys nudge), move and resize selected pixels with handles (nearest neighbour)
-- Layers: add, rename, reorder, duplicate, delete, hide, lock, opacity
+- Layers: add, rename, reorder, duplicate, delete, hide, lock, opacity, merge down and flatten image
+- Resize the full image with nearest-neighbour, bilinear or bicubic interpolation, or resize the canvas while keeping existing pixels anchored at the top-left
+- Selection-aware Filters menu: Invert Colors, Black and White, Brighten, Darken, Gaussian Blur and Median Blur. Filters affect the editable active layer; parameterized filters have adjustable settings.
 - Clipboard: copy, cut, paste as floating selection or as a new layer (alpha preserved where the OS allows)
 - Undo / redo with a configurable memory budget (at least 20 steps)
 - Open PNG, JPEG and layered `.s2d` projects; export PNG (alpha kept) and JPEG (flatten warning, background colour)
@@ -27,6 +30,8 @@ Cmd on macOS, Ctrl on Windows and Linux.
 | Copy / Cut / Paste | C / X / V |
 | Select all / Deselect | A / D |
 | Delete selection pixels | Delete |
+| Fill selection with foreground / background colour | `,` / `.` |
+| Swap foreground and background colours | `/` |
 | Apply / cancel floating pixels | Enter / Escape |
 | Tools | P pen, B brush, F fill, S select, W wand, M move selection, T transform |
 
@@ -63,7 +68,7 @@ CI (`.github/workflows/ci.yml`) builds, tests and packages on macOS arm64/x64, W
 
 ## Assumptions
 
-Minimum macOS 12 (Monterey); Linux x64 on current Ubuntu LTS and Fedora. Only nearest-neighbour resampling is offered.
+Minimum macOS 12 (Monterey); Linux x64 on current Ubuntu LTS and Fedora. Image resizing offers nearest-neighbour, bilinear and bicubic interpolation; transform-tool resizing uses nearest-neighbour.
 Clipboard transparency depends on the operating system; where it is unsupported the image is pasted opaque.
 Installer checks on clean machines and Retina/trackpad behaviour need manual verification.
 

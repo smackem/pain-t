@@ -33,6 +33,7 @@ public partial class MainWindow : Window
         Bind(DeleteMenuItem, ShortcutMap.Delete);
         Bind(FillForegroundMenuItem, ShortcutMap.FillForeground);
         Bind(FillBackgroundMenuItem, ShortcutMap.FillBackground);
+        KeyBindings.Add(new KeyBinding { Gesture = ShortcutMap.SwapColors, Command = ViewModel.Settings.SwapColorsCommand });
         KeyBindings.Add(new KeyBinding { Gesture = ShortcutMap.DeleteAlternate, Command = ViewModel.DeleteCommand });
         Bind(UndoMenuItem, ShortcutMap.Undo);
         Bind(RedoMenuItem, ShortcutMap.Redo);

@@ -36,6 +36,8 @@ public static class ShortcutMap
 
     public static KeyGesture FillBackground => new(Key.OemPeriod);
 
+    public static KeyGesture SwapColors => new(Key.Oem2);
+
     public static KeyGesture Cut => Gesture(Key.X);
 
     public static KeyGesture Copy => Gesture(Key.C);

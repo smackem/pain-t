@@ -72,6 +72,24 @@ public class ShellTests
     }
 
     [AvaloniaFact]
+    public void MainWindow_SlashShortcutSwapsColorsBeforeOpeningMenu()
+    {
+        var window = new MainWindow();
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(new KeyGesture(Key.Oem2), ShortcutMap.SwapColors);
+        Assert.Equal(Avalonia.Media.Colors.Black, window.ViewModel.Settings.Foreground);
+        Assert.Equal(Avalonia.Media.Colors.White, window.ViewModel.Settings.Background);
+
+        window.KeyPressQwerty(PhysicalKey.Slash, RawInputModifiers.None);
+        window.KeyReleaseQwerty(PhysicalKey.Slash, RawInputModifiers.None);
+
+        Assert.Equal(Avalonia.Media.Colors.White, window.ViewModel.Settings.Foreground);
+        Assert.Equal(Avalonia.Media.Colors.Black, window.ViewModel.Settings.Background);
+    }
+
+    [AvaloniaFact]
     public void ImageMenu_ProvidesResizeImageCommand()
     {
         var window = new MainWindow();
