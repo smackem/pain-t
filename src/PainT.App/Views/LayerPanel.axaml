@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PainT.App.ViewModels"
+             x:Class="PainT.App.Views.LayerPanel"
+             x:DataType="vm:DocumentViewModel">
+  <DockPanel>
+    <TextBlock DockPanel.Dock="Top" Text="Layers" FontWeight="SemiBold" Margin="8,8,8,4" />
+    <StackPanel DockPanel.Dock="Bottom" Margin="8" Spacing="6" IsVisible="{Binding HasActiveLayer}">
+      <TextBlock Text="Layer properties" FontWeight="SemiBold" />
+      <TextBox Text="{Binding ActiveLayer.Name, Mode=TwoWay}" Watermark="Layer name" />
+      <TextBlock Text="{Binding ActiveLayer.OpacityText}" />
+      <Slider x:Name="OpacitySlider" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"
+              Value="{Binding ActiveLayer.OpacityPercent, Mode=TwoWay}"
+              PointerCaptureLost="OnOpacityCommit" KeyUp="OnOpacityCommit" LostFocus="OnOpacityCommit" />
+      <CheckBox Content="Locked" IsChecked="{Binding ActiveLayer.IsLocked, Mode=TwoWay}" />
+    </StackPanel>
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="4" Margin="8,4">
+      <Button Content="＋" Command="{Binding AddLayerCommand}" Focusable="False" ToolTip.Tip="Add layer" />
+      <Button Content="⧉" Command="{Binding DuplicateLayerCommand}" Focusable="False" ToolTip.Tip="Duplicate layer" />
+      <Button Content="✕" Command="{Binding DeleteLayerCommand}" Focusable="False" ToolTip.Tip="Delete layer" />
+      <Button Content="▲" Command="{Binding MoveLayerUpCommand}" Focusable="False" ToolTip.Tip="Move layer up" />
+      <Button Content="▼" Command="{Binding MoveLayerDownCommand}" Focusable="False" ToolTip.Tip="Move layer down" />
+    </StackPanel>
+    <ListBox ItemsSource="{Binding Layers}" SelectedItem="{Binding ActiveLayer, Mode=TwoWay}">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:LayerViewModel">
+          <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="2">
+            <CheckBox Grid.Column="0" IsChecked="{Binding IsVisible, Mode=TwoWay}" Focusable="False" MinWidth="0" Margin="0,0,6,0" ToolTip.Tip="Visible" />
+            <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <TextBlock Grid.Column="2" Text="{Binding LockGlyph}" Margin="4,0" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="3" Text="{Binding OpacityText}" Opacity="0.6" FontSize="11" VerticalAlignment="Center" />
+          </Grid>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</UserControl>

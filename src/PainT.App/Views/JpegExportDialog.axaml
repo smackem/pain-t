@@ -1,0 +1,26 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="PainT.App.Views.JpegExportDialog"
+        Title="Export as JPEG"
+        Width="380"
+        SizeToContent="Height"
+        CanResize="False"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="16" Spacing="12">
+    <Border Background="#33FFB300" BorderBrush="#FFB300" BorderThickness="1" CornerRadius="4" Padding="10">
+      <TextBlock TextWrapping="Wrap"
+                 Text="JPEG does not support transparency or layers. The visible layers will be flattened onto the background colour below and any transparency will be lost. Your document is not changed." />
+    </Border>
+    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" RowSpacing="8" ColumnSpacing="12">
+      <TextBlock Grid.Row="0" Text="Background" VerticalAlignment="Center" />
+      <ColorPicker x:Name="BackgroundPicker" Grid.Row="0" Grid.Column="1" HorizontalAlignment="Left" IsAlphaEnabled="False" />
+      <TextBlock x:Name="QualityLabel" Grid.Row="1" VerticalAlignment="Center" />
+      <Slider x:Name="QualitySlider" Grid.Row="1" Grid.Column="1" Minimum="1" Maximum="100" Value="90" TickFrequency="1" IsSnapToTickEnabled="True" />
+    </Grid>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Content="Export" MinWidth="80" IsDefault="True" HorizontalContentAlignment="Center" Click="OnExport" />
+      <Button Content="Cancel" MinWidth="80" IsCancel="True" HorizontalContentAlignment="Center" Click="OnCancel" />
+    </StackPanel>
+  </StackPanel>
+</Window>

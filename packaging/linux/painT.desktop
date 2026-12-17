@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=PainT
+Comment=Simple offline raster image editor
+Exec=@PREFIX@/painT/app/PainT %f
+Icon=@PREFIX@/painT/painT.png
+Terminal=false
+Categories=Graphics;RasterGraphics;
+MimeType=image/png;image/jpeg;

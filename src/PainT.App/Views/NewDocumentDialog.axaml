@@ -1,0 +1,29 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="PainT.App.Views.NewDocumentDialog"
+        Title="New Image"
+        Width="340"
+        SizeToContent="Height"
+        CanResize="False"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="16" Spacing="12">
+    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="12">
+      <TextBlock Grid.Row="0" Text="Width (px)" VerticalAlignment="Center" />
+      <NumericUpDown x:Name="WidthBox" Grid.Row="0" Grid.Column="1" Minimum="1" Maximum="8192" Increment="1" FormatString="0" />
+      <TextBlock Grid.Row="1" Text="Height (px)" VerticalAlignment="Center" />
+      <NumericUpDown x:Name="HeightBox" Grid.Row="1" Grid.Column="1" Minimum="1" Maximum="8192" Increment="1" FormatString="0" />
+      <TextBlock Grid.Row="2" Text="Background" VerticalAlignment="Center" />
+      <ComboBox x:Name="BackgroundBox" Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch" SelectedIndex="0">
+        <ComboBoxItem Content="Transparent" />
+        <ComboBoxItem Content="White" />
+        <ComboBoxItem Content="Black" />
+      </ComboBox>
+    </Grid>
+    <TextBlock x:Name="ErrorText" IsVisible="False" Foreground="IndianRed" TextWrapping="Wrap" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Content="OK" MinWidth="80" IsDefault="True" HorizontalContentAlignment="Center" Click="OnOk" />
+      <Button Content="Cancel" MinWidth="80" IsCancel="True" HorizontalContentAlignment="Center" Click="OnCancel" />
+    </StackPanel>
+  </StackPanel>
+</Window>

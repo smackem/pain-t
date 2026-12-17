@@ -1,0 +1,99 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:PainT.App.ViewModels"
+        xmlns:views="using:PainT.App.Views"
+        x:Class="PainT.App.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="{Binding Title}"
+        Icon="/Assets/icon.png"
+        Width="1280"
+        Height="800"
+        MinWidth="720"
+        MinHeight="480">
+  <DockPanel>
+    <Menu DockPanel.Dock="Top">
+      <MenuItem Header="_File">
+        <MenuItem x:Name="NewMenuItem" Header="_New..." Command="{Binding NewCommand}" />
+        <MenuItem x:Name="OpenMenuItem" Header="_Open..." Command="{Binding OpenCommand}" />
+        <Separator />
+        <MenuItem x:Name="SaveMenuItem" Header="_Save" Command="{Binding SaveCommand}" />
+        <MenuItem x:Name="SaveAsMenuItem" Header="Save _As..." Command="{Binding SaveAsCommand}" />
+        <Separator />
+        <MenuItem Header="_Export">
+          <MenuItem Header="As _PNG..." Command="{Binding ExportPngCommand}" />
+          <MenuItem Header="As _JPEG..." Command="{Binding ExportJpegCommand}" />
+        </MenuItem>
+        <Separator />
+        <MenuItem Header="E_xit" Click="OnExit" />
+      </MenuItem>
+      <MenuItem Header="_Edit">
+        <MenuItem x:Name="UndoMenuItem" Header="{Binding UndoHeader}" Command="{Binding UndoCommand}" />
+        <MenuItem x:Name="RedoMenuItem" Header="{Binding RedoHeader}" Command="{Binding RedoCommand}" />
+        <Separator />
+        <MenuItem x:Name="CutMenuItem" Header="Cu_t" Command="{Binding CutCommand}" />
+        <MenuItem x:Name="CopyMenuItem" Header="_Copy" Command="{Binding CopyCommand}" />
+        <MenuItem x:Name="PasteMenuItem" Header="_Paste" Command="{Binding PasteCommand}" />
+        <MenuItem x:Name="PasteLayerMenuItem" Header="Paste as _New Layer" Command="{Binding PasteAsNewLayerCommand}" />
+        <Separator />
+        <MenuItem x:Name="SelectAllMenuItem" Header="Select _All" Command="{Binding SelectAllCommand}" />
+        <MenuItem x:Name="DeselectMenuItem" Header="_Deselect" Command="{Binding DeselectCommand}" />
+        <MenuItem x:Name="DeleteMenuItem" Header="Erase _Selection" Command="{Binding DeleteCommand}" />
+      </MenuItem>
+      <MenuItem Header="_View">
+        <MenuItem x:Name="ZoomInMenuItem" Header="Zoom _In" Command="{Binding ZoomInCommand}" />
+        <MenuItem x:Name="ZoomOutMenuItem" Header="Zoom _Out" Command="{Binding ZoomOutCommand}" />
+        <MenuItem x:Name="ActualSizeMenuItem" Header="_Actual Size" Command="{Binding ActualSizeCommand}" />
+        <MenuItem x:Name="FitMenuItem" Header="_Fit to Window" Command="{Binding FitToWindowCommand}" />
+      </MenuItem>
+    </Menu>
+    <views:StatusBar DockPanel.Dock="Bottom" />
+    <Border DockPanel.Dock="Left" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+      <views:ToolPalette />
+    </Border>
+    <Border DockPanel.Dock="Right" Width="240" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Margin="8" Spacing="8">
+          <TextBlock Text="Colors" FontWeight="SemiBold" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <ColorPicker Color="{Binding Settings.Foreground, Mode=TwoWay}" ToolTip.Tip="Foreground colour (left button)" />
+            <ColorPicker Color="{Binding Settings.Background, Mode=TwoWay}" ToolTip.Tip="Background colour (right button)" />
+            <Button Content="⇄" Command="{Binding Settings.SwapColorsCommand}" ToolTip.Tip="Swap colours" />
+          </StackPanel>
+          <TextBlock Text="{Binding ActiveTool.Name}" FontWeight="SemiBold" Margin="0,8,0,0" />
+          <StackPanel IsVisible="{Binding IsPenActive}" Spacing="4">
+            <TextBlock Text="{Binding Settings.PenWidthText}" />
+            <Slider Minimum="1" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding Settings.PenWidth, Mode=TwoWay}" />
+          </StackPanel>
+          <StackPanel IsVisible="{Binding IsFillActive}" Spacing="4">
+            <TextBlock Text="{Binding Settings.FillToleranceText}" />
+            <Slider Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding Settings.FillTolerancePercent, Mode=TwoWay}" />
+          </StackPanel>
+          <StackPanel IsVisible="{Binding IsWandActive}" Spacing="4">
+            <TextBlock Text="{Binding Settings.WandToleranceText}" />
+            <Slider Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding Settings.WandTolerancePercent, Mode=TwoWay}" />
+          </StackPanel>
+          <StackPanel IsVisible="{Binding IsSelectionToolActive}" Spacing="4">
+            <TextBlock Text="Mode" />
+            <ComboBox ItemsSource="{Binding Settings.SelectionModes}" SelectedItem="{Binding Settings.SelectionMode, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+            <TextBlock Text="Shift adds, Alt/Option subtracts" Opacity="0.6" FontSize="11" />
+          </StackPanel>
+          <TextBlock IsVisible="{Binding IsMoveToolActive}" TextWrapping="Wrap" Opacity="0.7" FontSize="11"
+                     Text="Drag to move the selection outline. Arrow keys nudge by 1 pixel (Shift: 10). Pixels are not changed." />
+          <TextBlock IsVisible="{Binding IsTransformActive}" TextWrapping="Wrap" Opacity="0.7" FontSize="11"
+                     Text="Drag inside to move the selected pixels, drag a handle to resize (Shift keeps proportions). Enter or a click outside applies, Escape cancels." />
+          <StackPanel IsVisible="{Binding IsBrushActive}" Spacing="4">
+            <TextBlock Text="{Binding Settings.BrushSizeText}" />
+            <Slider Minimum="1" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding Settings.BrushSize, Mode=TwoWay}" />
+            <TextBlock Text="{Binding Settings.BrushOpacityText}" />
+            <Slider Minimum="1" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding Settings.BrushOpacityPercent, Mode=TwoWay}" />
+          </StackPanel>
+        </StackPanel>
+        <views:LayerPanel DataContext="{Binding Document}" />
+      </DockPanel>
+    </Border>
+    <Grid>
+      <views:CanvasView x:Name="CanvasHost" Document="{Binding Document}" Tool="{Binding ActiveToolImplementation}" />
+      <views:SelectionOverlay Document="{Binding Document}" Canvas="{Binding #CanvasHost}" />
+    </Grid>
+  </DockPanel>
+</Window>
