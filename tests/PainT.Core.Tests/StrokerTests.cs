@@ -1,4 +1,5 @@
 using PainT.Core;
+using PainT.Core.History;
 using PainT.Core.Raster;
 
 namespace PainT.Core.Tests;
@@ -108,6 +109,54 @@ public class StrokerTests
         Stroke(doc, layer, new StrokeOptions(Rgba32.Black, 20, 0.5, false), (20, 50), (80, 50), (20, 50), (80, 50));
         int a = layer.Pixels.GetPixel(50, 50).A;
         Assert.InRange(a, 127, 129);
+    }
+
+    [Fact]
+    public void ReplacingLinePreview_RestoresOriginalPixelsAndCommitsOnlyFinalLine()
+    {
+        var (doc, layer) = NewDoc(64, 64);
+        var original = new Rgba32(20, 40, 60, 255);
+        layer.Pixels.Fill(original);
+        doc.Selection.SetRect(new IntRect(10, 18, 31, 20));
+        var before = (byte[])layer.Pixels.Data.Clone();
+        var invalidated = new List<IntRect>();
+        doc.Invalidated += invalidated.Add;
+        var tx = doc.History.BeginLayerEdit("Pen Stroke", layer);
+
+        var firstPreview = DrawLine(doc, tx, (10, 20), (50, 20));
+        tx.RestoreOriginal(firstPreview.StrokeBounds);
+        var secondPreview = DrawLine(doc, tx, (10, 20), (50, 40));
+        Assert.Equal(Rgba32.Black, layer.Pixels.GetPixel(30, 30));
+        tx.RestoreOriginal(secondPreview.StrokeBounds);
+        var finalPreview = DrawLine(doc, tx, (10, 20), (50, 20));
+
+        Assert.Equal(Rgba32.Black, layer.Pixels.GetPixel(10, 20));
+        Assert.Equal(Rgba32.Black, layer.Pixels.GetPixel(30, 20));
+        Assert.Equal(original, layer.Pixels.GetPixel(45, 20));
+        Assert.Equal(original, layer.Pixels.GetPixel(30, 30));
+        Assert.Equal(original, layer.Pixels.GetPixel(45, 37));
+        Assert.Contains(invalidated, rect => rect.Contains(30, 20));
+        Assert.Contains(invalidated, rect => rect.Contains(10, 20));
+
+        Assert.True(tx.Commit());
+        Assert.Equal(1, doc.History.UndoCount);
+        var after = (byte[])layer.Pixels.Data.Clone();
+
+        doc.History.Undo();
+        Assert.Equal(before, layer.Pixels.Data);
+        doc.History.Redo();
+        Assert.Equal(after, layer.Pixels.Data);
+        Assert.Equal(firstPreview.StrokeBounds, finalPreview.StrokeBounds);
+        Assert.NotEqual(secondPreview.StrokeBounds, finalPreview.StrokeBounds);
+    }
+
+    private static Stroker DrawLine(Document doc, LayerTransaction transaction, (double X, double Y) start, (double X, double Y) end)
+    {
+        var stroker = new Stroker(doc, transaction, new StrokeOptions(Rgba32.Black, 1, 1, true));
+        stroker.Begin(start.X, start.Y);
+        stroker.LineTo(end.X, end.Y);
+        stroker.End();
+        return stroker;
     }
 
     [Fact]

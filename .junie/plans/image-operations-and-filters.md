@@ -5,108 +5,82 @@ sessionId: session-261216-204153-4mpx
 # Requirements
 
 ### Overview & Goals
-Add the requested image operations to PainT: fill the active selection with foreground or background color (bare comma for foreground fill and bare period for background fill), resize image pixels, resize the canvas, and provide the specified Filters menu.
+Add Shift-constrained straight-line drawing with 5° angle snapping to the Pen and Brush tools while preserving their existing freehand behavior and undo semantics.
 
 ### Functional Requirements
-- Fill the current selection on the active unlocked layer with the chosen color, respecting partial mask coverage and color alpha; when no selection exists, operate over the whole layer/canvas, consistent with `PixelOps.ClearSelected`. Bare comma invokes foreground fill; bare period invokes background fill.
-- `Resize Image` scales every layer while preserving layer order, names, visibility, opacity, and selection; offer nearest-neighbour, bilinear, and bicubic interpolation.
-- `Resize Canvas` crops or extends the canvas while preserving existing pixel coordinates at the top-left; newly exposed pixels are transparent and layers/selection remain aligned.
-- Add `Invert Colors`, `Black and White`, `Brighten`, `Darken`, `Gaussian Blur`, and `Median Blur` under a Filters menu. Filters target the editable active layer and respect the selection.
-- Brighten, Darken, Gaussian Blur, and Median Blur expose adjustable amount/radius controls in dialogs; Invert and Black and White apply directly.
-- Resize and filter edits participate in undo/redo and honor existing dimension, memory, and locked/hidden-layer safeguards.
+- Holding Shift while beginning and performing a Pen or Brush drag constrains the gesture to one straight line from the initial pointer-down location to the current pointer location.
+- Snap the line direction to the nearest 5° increment relative to the horizontal axis, preserving the pointer's distance from the drag origin.
+- Show a live line preview as the pointer moves; replace the prior preview rather than accumulating marks, then commit the final snapped line on pointer-up as one undoable stroke.
+- Without Shift, drawing remains the existing interpolated freehand stroke.
+- Straight lines retain the selected tool's color (including right-button background color), width/size, opacity, brush tip, selection clipping, and existing locked/hidden-layer protections.
 
 ### Scope
-- Keep the existing Core/App project split and normal-alpha compositing model.
-- Preserve alpha for color-only filters; image resampling must avoid transparent-edge color halos.
-- No new filter families, layer-wide batch filter interface, or alternate canvas anchor modes.
+- Keep the existing Core/App project split and shared `StrokeTool` implementation for Pen and Brush.
+- Apply fixed 5° snapping only to Shift-constrained Pen/Brush lines; do not add a separate line tool, configurable increments, or changes to Shift behavior in other tools.
 
 # Technical Design
 
 ### Current Implementation
-- `MainWindow.axaml` provides File/Edit/View menus; `MainWindow.axaml.cs` binds menu gestures through `ShortcutMap`.
-- `MainViewModel` owns app commands and document actions. `DeleteSelection` is the established pattern: finish the active tool interaction, locate the editable layer, open a `LayerTransaction`, apply a `PixelOps` operation, and commit.
-- `PixelOps.Fill` applies region fills with selection coverage and alpha; `SelectionMask` and `Compositor` are dimension-fixed. `DocumentViewModel` creates its compositor, while `CanvasView.SyncBitmap` recreates the UI bitmap when dimensions differ.
-- `IDialogService`/`DialogService` contain modal UI, and `FakeDialogs` plus `PainT.App.Tests` provide the dialog and command test seam. Core raster tests live in `PainT.Core.Tests`.
+- `CanvasView` passes `e.KeyModifiers` with pointer-down, move, and up events in `ToolPointer`; no input-routing change is required to detect Shift.
+- `PenTool` and `BrushTool` share `StrokeTool`, which opens one `LayerTransaction` at pointer-down and uses Core `Stroker.LineTo` for the current incremental stroke.
+- `Stroker` interpolates between points and applies the configured hard/soft or brush-tip behavior. `LayerTransaction` lazily records pre-edit 64×64 tiles and commits the final tile differences to document history.
+- `tests/PainT.App.Tests/ToolTests.cs` exercises mouse-driven strokes and undo; `tests/PainT.Core.Tests/StrokerTests.cs` covers rasterized stroke behavior.
 
 ### Key Decisions
-- Keep raster algorithms and document state/history in `PainT.Core`; `MainViewModel` coordinates UI commands and `IDialogService` collects parameters.
-- Use Core document-state history commands for dimension-changing operations so resize remains undoable without swapping the document or adding a second history owner. Layer filters/fills use existing `LayerTransaction` history.
-- Image resize resamples each layer independently; selection coverage is resampled with nearest-neighbour to keep mask boundaries discrete. Canvas resize copies/crops at the top-left and updates the selection mask in the same coordinate system.
+- Treat Shift-drag as one line anchored at the initial pointer-down; its moving endpoint is the latest pointer position, and the final line is committed on pointer-up.
+- Compute the endpoint from the anchor-to-pointer vector by rounding its direction to the nearest 5° increment from the horizontal axis while retaining its length; apply this to both the live preview and final line.
+- Make the live preview replaceable by restoring the previous preview region to the transaction's original pixels before rasterizing the updated line. Reuse the existing stroke options, selection mask, and transaction so the preview and final mark share normal tool behavior and create one undo entry.
+- Leave the non-Shift freehand path and all other tool modifier behavior unchanged.
 
 ### Proposed Changes
-- Extend `PixelOps` with selection-fill and active-layer filter operations; add a resampling/resize implementation in Core supporting all three requested kernels. Validate output dimensions and aggregate memory through `Limits` before allocating.
-- Add undoable document-state changes for image and canvas dimensions, layer buffers, and selection. Notify `DocumentViewModel` when dimensions change so it rebuilds its `Compositor`; `CanvasView` then refreshes its `WriteableBitmap`, and selection overlays redraw.
-- Extend the Edit menu with foreground/background selection-fill commands and bind bare comma to foreground fill and bare period to background fill in `ShortcutMap`/`MainWindow.axaml.cs`.
-- Add Image and Filters menu commands in `MainWindow.axaml`; route actions through `MainViewModel`. Extend `IDialogService`/`DialogService` with resize and adjustable filter dialogs.
-- Implement color-only filters with alpha preservation and selection coverage; implement Gaussian and median kernels over the active layer and commit each chosen filter as one undoable edit.
+- Extend Core stroke/history support so a constrained line can be redrawn from the same anchor without leaving pixels from earlier endpoint previews; invalidate the restored and redrawn area for canvas refresh.
+- Update `StrokeTool` to capture Shift mode and the anchor at pointer-down, snap each current endpoint to the nearest 5° increment without changing its distance from the anchor, refresh the snapped line preview, and commit once on pointer-up. Keep the existing `LineTo` path for unmodified freehand strokes.
+- Add Core regression coverage for replaceable raster previews and history, plus Avalonia headless App coverage for 5° endpoint snapping, both tools, preserved brush options, selection clipping, and undo/redo.
 
 ### Architecture Diagram
 ```mermaid
 graph LR
- UI[MainWindow menus] --> VM[MainViewModel]
- VM --> Dialogs[IDialogService dialogs]
- VM --> Ops[Core raster and resize operations]
- Ops --> Doc[Document and layers]
- Doc --> Hist[Document history]
- Doc --> Comp[Compositor]
- Comp --> Canvas[CanvasView and overlay]
+ Canvas[CanvasView pointer events] --> ToolPointer[ToolPointer modifiers]
+ ToolPointer --> StrokeTool[Shared Pen and Brush StrokeTool]
+ StrokeTool --> Stroker[Core Stroker]
+ Stroker --> Transaction[LayerTransaction]
+ Transaction --> History[Document history]
 ```
-The App layer owns menus, gestures, dialogs, and command orchestration. Core owns pixel transformations and undoable document state; the compositor and canvas are refreshed from the updated document dimensions and pixels.
+`CanvasView` already supplies modifier state. The App tool selects the gesture mode; Core raster/history code redraws the temporary line against the transaction baseline and records only the final stroke.
 
 ### File Structure
-- Modify `src/PainT.Core/Raster/PixelOps.cs` and add Core raster/resampling operations under `src/PainT.Core/Raster/`.
-- Modify `src/PainT.Core/Document/Document.cs`, `SelectionMask.cs`, and document history implementation under `src/PainT.Core/History/` for dimension-aware undo/redo.
-- Modify `src/PainT.App/ViewModels/MainViewModel.cs`, `DocumentViewModel.cs`, `Services/ShortcutMap.cs`, `Services/IDialogService.cs`, `Services/DialogService.cs`, `Views/MainWindow.axaml`, and `Views/MainWindow.axaml.cs`; add resize/filter dialog views and option models under `src/PainT.App/`.
-- Extend `tests/PainT.Core.Tests/` and `tests/PainT.App.Tests/` for raster results, history, dialogs, and shortcuts.
+- Update `src/PainT.App/Tools/StrokeTool.cs` to manage the Shift-constrained drag and endpoint.
+- Update `src/PainT.Core/Raster/Stroker.cs` and `src/PainT.Core/History/LayerTransaction.cs` for replaceable line previews using the transaction's original pixels.
+- Extend `tests/PainT.Core.Tests/StrokerTests.cs` and `tests/PainT.App.Tests/ToolTests.cs` for raster and pointer-input behavior.
 
 # Testing
 
 ### Validation Approach
-Run targeted Core and App tests, then `dotnet test PainT.sln`. Validate pixel outcomes, selection clipping, history restoration, dialog cancellation, and command/gesture wiring.
+Run focused Core stroke and App tool tests, then `dotnet test PainT.sln`. Verify final pixels and that the in-progress preview does not leave stale endpoints or create multiple history entries.
 
 ### Key Scenarios
-- Foreground and background fills use the correct colors, preserve alpha/partial selection coverage, affect only the editable active layer, and undo/redo exactly; bare comma invokes foreground fill and bare period invokes background fill.
-- Image resize scales all layer pixels using each interpolation mode, preserves layer metadata, updates the mask and dimensions, and survives undo/redo.
-- Canvas resize retains pixels at their original coordinates, crops on shrink, adds transparent space on expansion, and restores dimensions and content through undo/redo.
-- Each filter produces expected pixels, honors the active selection and alpha rules, commits as one undoable operation, and adjustable dialogs return validated parameters or cancel without edits.
-- Over-limit dimensions/memory are rejected before allocation; locked or hidden active layers are not edited.
+- Shift-drag with Pen and Brush produces a straight line whose endpoint direction is snapped to the nearest 5° increment from horizontal while retaining pointer distance, with one undo/redo operation.
+- Angle snapping works across horizontal, vertical, diagonal, negative-slope, and near-increment boundary directions.
+- Moving the endpoint repeatedly leaves only the latest snapped line preview, while selection clipping and the active layer's lock/visibility safeguards remain effective.
+- Brush size, opacity, tip preset, foreground/background color selection, and existing no-Shift freehand strokes behave as before.
 
 ### Test Changes
-- Add Core tests for fills, resampling kernels, selection-mask resizing, canvas crop/expand, each filter, and document-state undo/redo.
-- Add App tests for menu commands, bare punctuation shortcuts, dialog parameter/cancel flows, and dimension-driven canvas/compositor refresh.
+- Add Core coverage for restoring a previously previewed line region and rasterizing a replacement line without losing original layer pixels.
+- Add headless App tests for Shift-drag with both tools, snapped endpoint geometry at 5° increments and angle boundaries, one-step undo/redo, and unchanged freehand behavior.
 
 # Delivery Steps
 
-### ✓ Step 1: Add selection fills and punctuation shortcuts
-Users can fill the active selection with foreground color using bare comma or background color using bare period, as well as from Edit menu commands.
+### ✓ Step 1: Add replaceable straight-line preview support to Core
+Core can redraw a constrained stroke from a fixed anchor without leaving pixels from earlier pointer endpoints.
 
-- Extend `PixelOps` with a selection-fill operation using the active `LayerTransaction`, selection coverage, and color alpha.
-- Add foreground/background fill commands to `MainViewModel`, finishing any active tool interaction before editing.
-- Add Edit menu items in `MainWindow.axaml` and bind bare comma to foreground fill and bare period to background fill through `ShortcutMap` and `MainWindow.axaml.cs`.
-- Add Core and App tests for correct color, partial mask coverage, no-selection behavior, locked/hidden layers, shortcuts, and undo/redo.
+- Extend `LayerTransaction` with a bounded way to restore previously touched preview pixels to the transaction's original values while keeping the transaction open.
+- Reuse `Stroker` interpolation and the caller's stroke options to rasterize each updated anchor-to-endpoint line.
+- Invalidate restored and newly drawn regions so the canvas reflects each preview update.
+- Add Core tests for repeated endpoint changes, original non-transparent pixels, selection clipping, and final transaction history.
 
-### ✓ Step 2: Implement image resize with interpolation and undo
-Resize Image scales the full layered document using the selected interpolation mode and is reversible through document history.
+### ✓ Step 2: Integrate 5° Shift-drag snapping for Pen and Brush
+Pen and Brush provide a live Shift-constrained line snapped to 5° increments from pointer-down to pointer-up and commit it as one undoable stroke.
 
-- Add image-resampling operations in `src/PainT.Core/Raster/`, supporting nearest-neighbour, bilinear, and bicubic interpolation with alpha-aware sampling.
-- Scale each layer independently while preserving its metadata; resize selection coverage with nearest-neighbour.
-- Add a resize dialog and service contract for target dimensions and interpolation, and route the Image menu command through `MainViewModel`.
-- Add a Core document-state history command and validate dimensions/memory with `Limits` before allocating.
-- Test interpolation outputs, alpha edges, layer preservation, selection sizing, invalid dimensions, dialog cancellation, and undo/redo.
-
-### ✓ Step 3: Implement top-left canvas resize and view refresh
-Resize Canvas crops or extends all document planes at the top-left while keeping the UI, selection, and undo history synchronized.
-
-- Add a Core canvas-resize operation that copies overlapping pixels at unchanged coordinates and leaves expanded areas transparent/unselected.
-- Extend document-state history to restore dimensions, layer pixels, and selection for canvas changes.
-- Notify `DocumentViewModel` of dimension changes, rebuild its `Compositor`, and ensure `CanvasView` and `SelectionOverlay` refresh using the new bounds.
-- Add the Resize Canvas dialog and Image menu command; validate dimensions and total memory before mutation.
-- Test shrink/expand behavior, selection alignment, view/compositor refresh, and undo/redo.
-
-### ✓ Step 4: Add selection-aware Filters menu operations
-The Filters menu provides the six requested operations on the editable active layer, with adjustable controls for parameterized filters.
-
-- Implement Invert Colors, Black and White, Brighten, Darken, Gaussian Blur, and Median Blur in Core raster operations.
-- Preserve alpha for color filters and apply all filters through selection coverage and one layer-history transaction.
-- Add direct menu commands for Invert/Black and White and parameter dialogs for Brighten/Darken intensity and Gaussian/Median radius via `IDialogService`.
-- Add Core output/selection/alpha/history tests and App menu/dialog/cancellation tests for every filter path.
+- Update shared `StrokeTool` to select constrained mode when Shift is held for the gesture, retain the anchor, snap the current pointer direction to the nearest 5° while preserving distance, and replace the preview on pointer movement.
+- Preserve the existing incremental freehand path when Shift is not held, along with pen hardness, brush presets, size, opacity, right-button color, and layer safeguards.
+- Add Avalonia headless tests for both tools, snapped endpoint geometry and angle boundaries, repeated preview updates, no-Shift regression, and one-step undo/redo.

@@ -36,6 +36,7 @@ public sealed class Stroker
     private double _lastY;
     private bool _started;
     private IntRect _dirty;
+    private IntRect _strokeBounds;
 
     public Stroker(Document document, LayerTransaction transaction, StrokeOptions options)
     {
@@ -53,6 +54,8 @@ public sealed class Stroker
         _oddWidth = ((int)Math.Round(_options.Diameter) & 1) == 1;
         _tilesX = (_pixels.Width + Tile - 1) / Tile;
     }
+
+    public IntRect StrokeBounds => _strokeBounds;
 
     public void Begin(double x, double y)
     {
@@ -147,6 +150,7 @@ public sealed class Stroker
         }
 
         _dirty = _dirty.Union(box);
+        _strokeBounds = _strokeBounds.Union(box);
     }
 
     private void StampMask(double x, double y, BrushTipMask mask)
@@ -178,6 +182,7 @@ public sealed class Stroker
         }
 
         _dirty = _dirty.Union(box);
+        _strokeBounds = _strokeBounds.Union(box);
     }
 
     private void Apply(int x, int y, byte coverage)

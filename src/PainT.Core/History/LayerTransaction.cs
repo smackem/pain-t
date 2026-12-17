@@ -65,6 +65,43 @@ public sealed class LayerTransaction
         return new Rgba32(tile[i], tile[i + 1], tile[i + 2], tile[i + 3]);
     }
 
+    /// <summary>Restores a region to its pixels from before this transaction and invalidates it.</summary>
+    public void RestoreOriginal(IntRect rect)
+    {
+        if (_finished)
+        {
+            throw new InvalidOperationException("The transaction has already finished.");
+        }
+
+        rect = rect.Intersect(Layer.Pixels.Bounds);
+        if (rect.IsEmpty)
+        {
+            return;
+        }
+
+        foreach (var (index, before) in _before)
+        {
+            var tileRect = TileRect(index);
+            var region = rect.Intersect(tileRect);
+            if (region.IsEmpty)
+            {
+                continue;
+            }
+
+            var restored = new byte[region.Width * region.Height * 4];
+            for (int y = region.Y; y < region.Bottom; y++)
+            {
+                int sourceOffset = (((y - tileRect.Y) * tileRect.Width) + (region.X - tileRect.X)) * 4;
+                int destinationOffset = (y - region.Y) * region.Width * 4;
+                before.AsSpan(sourceOffset, region.Width * 4)
+                    .CopyTo(restored.AsSpan(destinationOffset, region.Width * 4));
+            }
+
+            Layer.Pixels.WriteRegion(region, restored);
+            _document.Invalidate(region);
+        }
+    }
+
     /// <summary>Records the change as one undo step. Returns false when nothing actually changed.</summary>
     public bool Commit(string? name = null)
     {
