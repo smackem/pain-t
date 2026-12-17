@@ -37,6 +37,12 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
         DeleteLayerCommand = new RelayCommand(
             () => Edit("Cannot delete layer", () => Document.DeleteLayer(Document.ActiveLayerIndex)),
             () => Document.Layers.Count > 1);
+        MergeLayerDownCommand = new RelayCommand(
+            () => Edit("Cannot merge layers", () => Document.MergeLayerDown(Document.ActiveLayerIndex)),
+            () => Document.ActiveLayerIndex > 0);
+        FlattenImageCommand = new RelayCommand(
+            () => Edit("Cannot flatten image", () => Document.FlattenImage()),
+            () => Document.Layers.Count > 1);
         MoveLayerUpCommand = new RelayCommand(
             () => Edit("Cannot move layer", () => Document.MoveLayer(Document.ActiveLayerIndex, Document.ActiveLayerIndex + 1)),
             () => Document.ActiveLayerIndex < Document.Layers.Count - 1);
@@ -51,6 +57,10 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
     public ICommand DuplicateLayerCommand { get; }
 
     public ICommand DeleteLayerCommand { get; }
+
+    public ICommand MergeLayerDownCommand { get; }
+
+    public ICommand FlattenImageCommand { get; }
 
     public ICommand MoveLayerUpCommand { get; }
 
@@ -235,7 +245,14 @@ public sealed class DocumentViewModel : ObservableObject, IDisposable
 
     private void NotifyLayerCommands()
     {
-        foreach (var command in new[] { DeleteLayerCommand, MoveLayerUpCommand, MoveLayerDownCommand })
+        foreach (var command in new[]
+        {
+            DeleteLayerCommand,
+            MergeLayerDownCommand,
+            FlattenImageCommand,
+            MoveLayerUpCommand,
+            MoveLayerDownCommand,
+        })
         {
             ((RelayCommand)command).NotifyCanExecuteChanged();
         }

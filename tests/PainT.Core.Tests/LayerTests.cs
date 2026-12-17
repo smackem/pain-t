@@ -105,6 +105,124 @@ public class LayerTests
     }
 
     [Fact]
+    public void MergeLayerDown_CompositesAdjacentLayers_AndUndoRestoresThem()
+    {
+        var doc = Document.Create(2, 1, Rgba32.Transparent);
+        var below = doc.Layers[0];
+        below.Name = "Below";
+        below.Pixels.Fill(new Rgba32(200, 30, 10, 255));
+        var above = doc.CreateLayer("Above");
+        above.Pixels.Fill(new Rgba32(10, 30, 220, 255));
+        above.Opacity = 0.5;
+        doc.History.Clear();
+
+        using var compositor = new Compositor(doc);
+        compositor.Refresh();
+        var originalComposite = (byte[])compositor.Buffer.Clone();
+
+        Assert.True(doc.MergeLayerDown(1));
+        var merged = Assert.Single(doc.Layers);
+        Assert.Equal("Below", merged.Name);
+        Assert.Equal(1.0, merged.Opacity);
+        Assert.True(merged.Visible);
+        Assert.False(merged.Locked);
+        Assert.Equal(0, doc.ActiveLayerIndex);
+        compositor.Refresh();
+        Assert.Equal(originalComposite, compositor.Buffer);
+
+        doc.History.Undo();
+        Assert.Equal(["Below", "Above"], Names(doc));
+        Assert.Same(below, doc.Layers[0]);
+        Assert.Same(above, doc.Layers[1]);
+        Assert.Equal(1, doc.ActiveLayerIndex);
+        compositor.Refresh();
+        Assert.Equal(originalComposite, compositor.Buffer);
+
+        doc.History.Redo();
+        Assert.Same(merged, Assert.Single(doc.Layers));
+        compositor.Refresh();
+        Assert.Equal(originalComposite, compositor.Buffer);
+    }
+
+    [Fact]
+    public void MergeLayerDown_BottomLayerAndInvalidIndex_AreNoOps()
+    {
+        var doc = ThreeLayers();
+        Assert.False(doc.MergeLayerDown(0));
+        Assert.False(doc.MergeLayerDown(-1));
+        Assert.False(doc.MergeLayerDown(doc.Layers.Count));
+        Assert.Equal(3, doc.Layers.Count);
+        Assert.False(doc.History.CanUndo);
+    }
+
+    [Fact]
+    public void FlattenImage_CompositesVisibleLayersAndUndoRestoresStack()
+    {
+        var doc = Document.Create(2, 1, Rgba32.Transparent);
+        var bottom = doc.Layers[0];
+        bottom.Name = "Bottom";
+        bottom.Pixels.Fill(new Rgba32(200, 20, 10, 192));
+        bottom.Opacity = 0.75;
+        var visible = doc.CreateLayer("Visible");
+        visible.Pixels.Fill(new Rgba32(10, 180, 30, 160));
+        visible.Opacity = 0.5;
+        var hidden = doc.CreateLayer("Hidden");
+        hidden.Pixels.Fill(new Rgba32(10, 20, 220, 255));
+        hidden.Visible = false;
+        doc.History.Clear();
+        doc.ActiveLayerIndex = 1;
+
+        var expectedPixels = (byte[])Flattener.Flatten(doc).Data.Clone();
+        var originalLayers = doc.Layers.ToArray();
+
+        Assert.True(doc.FlattenImage());
+        var flattened = Assert.Single(doc.Layers);
+        Assert.Equal("Background", flattened.Name);
+        Assert.Equal(expectedPixels, flattened.Pixels.Data);
+        Assert.Equal(0, doc.ActiveLayerIndex);
+
+        doc.History.Undo();
+        Assert.Equal(originalLayers, doc.Layers);
+        Assert.Equal(1, doc.ActiveLayerIndex);
+        Assert.Same(bottom, doc.Layers[0]);
+        Assert.Same(visible, doc.Layers[1]);
+        Assert.Same(hidden, doc.Layers[2]);
+
+        doc.History.Redo();
+        Assert.Same(flattened, Assert.Single(doc.Layers));
+        Assert.Equal(expectedPixels, doc.ActiveLayer!.Pixels.Data);
+    }
+
+    [Fact]
+    public void FlattenImage_WithSingleLayer_IsNoOp()
+    {
+        var doc = Document.Create(2, 1, Rgba32.White);
+        Assert.False(doc.FlattenImage());
+        Assert.Single(doc.Layers);
+        Assert.False(doc.History.CanUndo);
+    }
+
+    [Fact]
+    public void MergeAndFlatten_RejectMemoryOverLimitBeforeChangingLayers()
+    {
+        var mergeDocument = ThreeLayers();
+        var mergeLayers = mergeDocument.Layers.ToArray();
+        mergeDocument.MemoryLimitBytes = mergeDocument.LayerBytes;
+
+        Assert.Throws<LimitExceededException>(() => mergeDocument.MergeLayerDown(1));
+        Assert.Equal(mergeLayers, mergeDocument.Layers);
+        Assert.False(mergeDocument.History.CanUndo);
+
+        var flattenDocument = ThreeLayers();
+        var flattenLayers = flattenDocument.Layers.ToArray();
+        flattenDocument.MemoryLimitBytes = flattenDocument.LayerBytes;
+
+        Assert.Throws<LimitExceededException>(() => flattenDocument.FlattenImage());
+        Assert.Equal(flattenLayers, flattenDocument.Layers);
+        Assert.False(flattenDocument.History.CanUndo);
+    }
+
+    [Fact]
     public void Properties_AreUndoable()
     {
         var doc = ThreeLayers();

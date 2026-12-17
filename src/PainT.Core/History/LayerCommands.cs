@@ -1,6 +1,6 @@
 namespace PainT.Core.History;
 
-/// <summary>Undoable change of the layer list (add, delete, duplicate, reorder) and the active layer.</summary>
+/// <summary>Undoable change of the layer list (including merge and flatten) and the active layer.</summary>
 internal sealed class LayerStructureCommand : IUndoableCommand
 {
     private readonly Document _document;

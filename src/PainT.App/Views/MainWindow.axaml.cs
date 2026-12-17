@@ -50,10 +50,14 @@ public partial class MainWindow : Window
 
     public MainViewModel ViewModel { get; }
 
-    private static void Bind(MenuItem item, KeyGesture gesture)
+    private void Bind(MenuItem item, KeyGesture gesture)
     {
         item.HotKey = gesture;
         item.InputGesture = gesture;
+        if (item.Command is { } command)
+        {
+            KeyBindings.Add(new KeyBinding { Gesture = gesture, Command = command });
+        }
     }
 
     private void OnPreviewKeyDown(object? sender, KeyEventArgs e)

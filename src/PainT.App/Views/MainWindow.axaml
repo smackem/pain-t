@@ -43,6 +43,10 @@
         <MenuItem x:Name="FillForegroundMenuItem" Header="Fill with Fore_ground Color" Command="{Binding FillForegroundCommand}" />
         <MenuItem x:Name="FillBackgroundMenuItem" Header="Fill with _Background Color" Command="{Binding FillBackgroundCommand}" />
       </MenuItem>
+      <MenuItem Header="_Layer">
+        <MenuItem x:Name="MergeLayerDownMenuItem" Header="Merge _Down" Command="{Binding Document.MergeLayerDownCommand}" />
+        <MenuItem x:Name="FlattenImageMenuItem" Header="_Flatten Image" Command="{Binding Document.FlattenImageCommand}" />
+      </MenuItem>
       <MenuItem Header="_Image">
         <MenuItem x:Name="ResizeImageMenuItem" Header="_Resize Image..." Command="{Binding ResizeImageCommand}" />
         <MenuItem x:Name="ResizeCanvasMenuItem" Header="Resize _Canvas..." Command="{Binding ResizeCanvasCommand}" />

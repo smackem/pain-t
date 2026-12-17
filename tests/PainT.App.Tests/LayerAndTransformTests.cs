@@ -100,6 +100,36 @@ public class LayerAndTransformTests
     }
 
     [AvaloniaFact]
+    public void LayerCommands_MergeDownAndFlatten_AreUndoableAndUpdateAvailability()
+    {
+        var vm = new MainViewModel(new FakeDialogs());
+        vm.CreateDocument(new NewDocumentOptions(10, 10, BackgroundKind.Transparent));
+        var doc = vm.Document!;
+
+        Assert.False(doc.MergeLayerDownCommand.CanExecute(null));
+        Assert.False(doc.FlattenImageCommand.CanExecute(null));
+
+        doc.AddLayerCommand.Execute(null);
+        Assert.True(doc.MergeLayerDownCommand.CanExecute(null));
+        Assert.True(doc.FlattenImageCommand.CanExecute(null));
+
+        doc.MergeLayerDownCommand.Execute(null);
+        Assert.Single(doc.Layers);
+        Assert.False(doc.MergeLayerDownCommand.CanExecute(null));
+        Assert.False(doc.FlattenImageCommand.CanExecute(null));
+
+        vm.UndoCommand.Execute(null);
+        Assert.Equal(2, doc.Layers.Count);
+        Assert.True(doc.MergeLayerDownCommand.CanExecute(null));
+        Assert.True(doc.FlattenImageCommand.CanExecute(null));
+
+        doc.FlattenImageCommand.Execute(null);
+        Assert.Single(doc.Layers);
+        vm.UndoCommand.Execute(null);
+        Assert.Equal(2, doc.Layers.Count);
+    }
+
+    [AvaloniaFact]
     public void LayerProperties_FromViewModel_AreUndoable()
     {
         var vm = new MainViewModel(new FakeDialogs());

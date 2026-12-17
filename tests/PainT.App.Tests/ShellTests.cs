@@ -54,6 +54,24 @@ public class ShellTests
     }
 
     [AvaloniaFact]
+    public void MainWindow_FillShortcutsWorkBeforeOpeningMenu()
+    {
+        var window = new MainWindow();
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        window.KeyPressQwerty(PhysicalKey.Comma, RawInputModifiers.None);
+        window.KeyReleaseQwerty(PhysicalKey.Comma, RawInputModifiers.None);
+
+        Assert.Equal(window.ViewModel.Settings.ForegroundRgba, window.ViewModel.Document!.Document.ActiveLayer!.Pixels.GetPixel(0, 0));
+
+        window.KeyPressQwerty(PhysicalKey.Period, RawInputModifiers.None);
+        window.KeyReleaseQwerty(PhysicalKey.Period, RawInputModifiers.None);
+
+        Assert.Equal(window.ViewModel.Settings.BackgroundRgba, window.ViewModel.Document.Document.ActiveLayer!.Pixels.GetPixel(0, 0));
+    }
+
+    [AvaloniaFact]
     public void ImageMenu_ProvidesResizeImageCommand()
     {
         var window = new MainWindow();
@@ -76,6 +94,16 @@ public class ShellTests
         Assert.Same(window.ViewModel.DarkenCommand, window.FindControl<MenuItem>("DarkenMenuItem")!.Command);
         Assert.Same(window.ViewModel.GaussianBlurCommand, window.FindControl<MenuItem>("GaussianBlurMenuItem")!.Command);
         Assert.Same(window.ViewModel.MedianBlurCommand, window.FindControl<MenuItem>("MedianBlurMenuItem")!.Command);
+    }
+
+    [AvaloniaFact]
+    public void LayerMenu_ProvidesMergeAndFlattenCommands()
+    {
+        var window = new MainWindow();
+        var document = window.ViewModel.Document!;
+
+        Assert.Same(document.MergeLayerDownCommand, window.FindControl<MenuItem>("MergeLayerDownMenuItem")!.Command);
+        Assert.Same(document.FlattenImageCommand, window.FindControl<MenuItem>("FlattenImageMenuItem")!.Command);
     }
 
     [AvaloniaFact]

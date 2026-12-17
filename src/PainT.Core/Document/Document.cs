@@ -352,6 +352,50 @@ public sealed class Document
         return copy;
     }
 
+    /// <summary>Merges a layer into the layer immediately below it as one undoable step.</summary>
+    public bool MergeLayerDown(int index)
+    {
+        if (index <= 0 || index >= _layers.Count)
+        {
+            return false;
+        }
+
+        long mergedLayerBytes = (long)Width * Height * 4;
+        Limits.ValidateDocumentBytes(LayerBytes + mergedLayerBytes, MemoryLimitBytes);
+
+        var below = _layers[index - 1];
+        var above = _layers[index];
+        var merged = new Layer(below.Name, Flattener.MergeLayers(below, above));
+        StructuralEdit("Merge Layer Down", () =>
+        {
+            _layers[index - 1] = merged;
+            _layers.RemoveAt(index);
+            _activeLayerIndex = index - 1;
+        });
+        return true;
+    }
+
+    /// <summary>Flattens the visible composite into a single transparent-capable layer as one undoable step.</summary>
+    public bool FlattenImage()
+    {
+        if (_layers.Count <= 1)
+        {
+            return false;
+        }
+
+        long flattenedLayerBytes = (long)Width * Height * 4;
+        Limits.ValidateDocumentBytes(LayerBytes + flattenedLayerBytes, MemoryLimitBytes);
+
+        var flattened = new Layer("Background", Flattener.Flatten(this));
+        StructuralEdit("Flatten Image", () =>
+        {
+            _layers.Clear();
+            _layers.Add(flattened);
+            _activeLayerIndex = 0;
+        });
+        return true;
+    }
+
     /// <summary>Deletes a layer. The last remaining layer cannot be deleted.</summary>
     public bool DeleteLayer(int index)
     {
