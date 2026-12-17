@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:PainT.App.ViewModels"
+        xmlns:raster="using:PainT.Core.Raster"
         xmlns:views="using:PainT.App.Views"
         x:Class="PainT.App.Views.MainWindow"
         x:DataType="vm:MainViewModel"
@@ -82,8 +83,21 @@
           <TextBlock IsVisible="{Binding IsTransformActive}" TextWrapping="Wrap" Opacity="0.7" FontSize="11"
                      Text="Drag inside to move the selected pixels, drag a handle to resize (Shift keeps proportions). Enter or a click outside applies, Escape cancels." />
           <StackPanel IsVisible="{Binding IsBrushActive}" Spacing="4">
-            <TextBlock Text="{Binding Settings.BrushSizeText}" />
-            <Slider Minimum="1" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding Settings.BrushSize, Mode=TwoWay}" />
+            <TextBlock Text="Brush tip" />
+            <ComboBox x:Name="BrushTipComboBox" ItemsSource="{Binding Settings.BrushTipPresets}"
+                      SelectedItem="{Binding Settings.SelectedBrushTipPreset, Mode=TwoWay}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="raster:BrushTipPreset">
+                  <TextBlock Text="{Binding Name}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <StackPanel IsVisible="{Binding Settings.ShowBrushSize}" Spacing="4">
+              <TextBlock Text="{Binding Settings.BrushSizeText}" />
+              <Slider Minimum="1" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding Settings.BrushSize, Mode=TwoWay}" />
+            </StackPanel>
+            <TextBlock IsVisible="{Binding Settings.ShowBrushTipSize}"
+                       Text="{Binding Settings.BrushTipSizeText}" />
             <TextBlock Text="{Binding Settings.BrushOpacityText}" />
             <Slider Minimum="1" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding Settings.BrushOpacityPercent, Mode=TwoWay}" />
           </StackPanel>

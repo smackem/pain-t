@@ -17,10 +17,36 @@ public sealed class ToolSettingsViewModel : ObservableObject
     private double _fillTolerancePercent = 10;
     private double _wandTolerancePercent = 10;
     private SelectionMode _selectionMode = SelectionMode.Replace;
+    private BrushTipPreset _selectedBrushTipPreset = BrushTips.Round;
 
     public ToolSettingsViewModel() => SwapColorsCommand = new RelayCommand(SwapColors);
 
     public RelayCommand SwapColorsCommand { get; }
+
+    public IReadOnlyList<BrushTipPreset> BrushTipPresets => BrushTips.Presets;
+
+    public BrushTipPreset SelectedBrushTipPreset
+    {
+        get => _selectedBrushTipPreset;
+        set
+        {
+            if (SetProperty(ref _selectedBrushTipPreset, value))
+            {
+                OnPropertyChanged(nameof(BrushTip));
+                OnPropertyChanged(nameof(ShowBrushSize));
+                OnPropertyChanged(nameof(ShowBrushTipSize));
+                OnPropertyChanged(nameof(BrushTipSizeText));
+            }
+        }
+    }
+
+    public BrushTipKind BrushTip => SelectedBrushTipPreset.Kind;
+
+    public bool ShowBrushSize => SelectedBrushTipPreset.Kind == BrushTipKind.Round;
+
+    public bool ShowBrushTipSize => !ShowBrushSize;
+
+    public string BrushTipSizeText => $"Tip: {SelectedBrushTipPreset.Width} × {SelectedBrushTipPreset.Height} px";
 
     public Color Foreground
     {

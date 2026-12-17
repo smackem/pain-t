@@ -83,5 +83,6 @@ public sealed class BrushTool(ToolSettingsViewModel settings) : StrokeTool(setti
         secondary ? Settings.BackgroundRgba : Settings.ForegroundRgba,
         Settings.BrushSize,
         Settings.BrushOpacityPercent / 100.0,
-        Hard: false);
+        Hard: false,
+        BrushTip: Settings.BrushTip);
 }

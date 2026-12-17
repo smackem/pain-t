@@ -132,6 +132,155 @@ public class StrokerTests
     }
 
     [Fact]
+    public void BrushTipPresets_HaveRequestedDimensionsAndNames()
+    {
+        var cell = BrushTips.GetMask(BrushTipKind.Cell);
+        var chalk = BrushTips.GetMask(BrushTipKind.Chalk);
+        var pencil = BrushTips.GetMask(BrushTipKind.Pencil);
+        var cellCoverage = Enumerable.Range(0, cell.Height)
+            .SelectMany(y => Enumerable.Range(0, cell.Width).Select(x => cell.CoverageAt(x, y)))
+            .ToArray();
+        var chalkCoverage = Enumerable.Range(0, chalk.Height)
+            .SelectMany(y => Enumerable.Range(0, chalk.Width).Select(x => chalk.CoverageAt(x, y)))
+            .ToArray();
+        var pencilCoverage = Enumerable.Range(0, pencil.Height)
+            .SelectMany(y => Enumerable.Range(0, pencil.Width).Select(x => pencil.CoverageAt(x, y)))
+            .ToArray();
+
+        Assert.Contains(BrushTips.Presets, preset => preset.Name == "Pencil (16×32)" && preset.Width == 16 && preset.Height == 32);
+        Assert.Contains(BrushTips.Presets, preset => preset.Name == "Chalk (16×32)" && preset.Width == 16 && preset.Height == 32);
+        Assert.Contains(BrushTips.Presets, preset => preset.Name == "Cell (164×164)" && preset.Width == 164 && preset.Height == 164);
+        Assert.Equal((16, 32), (BrushTips.GetMask(BrushTipKind.Pencil).Width, BrushTips.GetMask(BrushTipKind.Pencil).Height));
+        Assert.Equal((16, 32), (chalk.Width, chalk.Height));
+        Assert.Equal((164, 164), (cell.Width, cell.Height));
+        Assert.Contains(chalkCoverage, coverage => coverage == 0);
+        Assert.Contains(chalkCoverage, coverage => coverage is > 0 and < 255);
+        Assert.Contains(chalkCoverage.Zip(pencilCoverage), pair => pair.First != pair.Second);
+        Assert.Contains(cellCoverage, coverage => coverage > 0);
+        Assert.Contains(cellCoverage, coverage => coverage == 0);
+    }
+
+    [Fact]
+    public void ChalkBrushTip_HasCoarseGroupedGrain()
+    {
+        var chalk = BrushTips.GetMask(BrushTipKind.Chalk);
+        double adjacentDifference = 0;
+        double separatedDifference = 0;
+        int sampleCount = 0;
+
+        for (int y = 8; y < 24; y++)
+        {
+            for (int x = 3; x < 12; x++)
+            {
+                adjacentDifference += Math.Abs(chalk.CoverageAt(x, y) - chalk.CoverageAt(x + 1, y));
+                separatedDifference += Math.Abs(chalk.CoverageAt(x, y) - chalk.CoverageAt(x + 4, y));
+                sampleCount++;
+            }
+        }
+
+        Assert.True(adjacentDifference / sampleCount < separatedDifference / sampleCount * 0.75);
+    }
+
+    [Fact]
+    public void ChalkStroke_HasCoarseGapsAndVaryingDensity()
+    {
+        var (doc, layer) = NewDoc(200, 100);
+        Stroke(doc, layer, new StrokeOptions(Rgba32.Black, 20, 1, false, BrushTipKind.Chalk), (20, 50), (180, 50));
+
+        int total = 0;
+        int empty = 0;
+        int partial = 0;
+        int gapRuns = 0;
+        int gapPixelsInRuns = 0;
+        for (int y = 42; y < 58; y++)
+        {
+            int run = 0;
+            for (int x = 50; x < 150; x++)
+            {
+                byte alpha = layer.Pixels.GetPixel(x, y).A;
+                total++;
+                if (alpha == 0)
+                {
+                    empty++;
+                    run++;
+                    continue;
+                }
+
+                if (alpha < 255)
+                {
+                    partial++;
+                }
+
+                if (run > 0)
+                {
+                    gapRuns++;
+                    gapPixelsInRuns += run;
+                    run = 0;
+                }
+            }
+        }
+
+        Assert.InRange(empty / (double)total, 0.12, 0.5);
+        Assert.True(partial / (double)total > 0.15);
+        Assert.True(gapPixelsInRuns / (double)gapRuns >= 2.0);
+    }
+
+    [Fact]
+    public void PencilBrushTip_Stamps16By32Mask()
+    {
+        var (doc, layer) = NewDoc();
+        Stroke(doc, layer, new StrokeOptions(Rgba32.Black, 20, 1, false, BrushTipKind.Pencil), (50, 50));
+
+        var painted = (from y in Enumerable.Range(0, 100)
+                       from x in Enumerable.Range(0, 100)
+                       where IsOpaque(layer.Pixels, x, y)
+                       select (x, y)).ToList();
+
+        Assert.Equal(16, painted.Max(p => p.x) - painted.Min(p => p.x) + 1);
+        Assert.Equal(32, painted.Max(p => p.y) - painted.Min(p => p.y) + 1);
+        Assert.Contains(painted, p => p == (50, 50));
+    }
+
+    [Fact]
+    public void CellBrushTip_StampsTexturedMask()
+    {
+        var (doc, layer) = NewDoc(200, 200);
+        Stroke(doc, layer, new StrokeOptions(Rgba32.Black, 20, 1, false, BrushTipKind.Cell), (100, 100));
+
+        int paintedPixels = 0;
+        for (int y = 0; y < 200; y++)
+        {
+            for (int x = 0; x < 200; x++)
+            {
+                paintedPixels += IsOpaque(layer.Pixels, x, y) ? 1 : 0;
+            }
+        }
+
+        Assert.InRange(paintedPixels, 1, (164 * 164) - 1);
+    }
+
+    [Fact]
+    public void BrushTipStroke_IsClippedBySelectionMask()
+    {
+        var (doc, layer) = NewDoc();
+        doc.Selection.SetRect(new IntRect(50, 50, 5, 5));
+        Stroke(doc, layer, new StrokeOptions(Rgba32.Black, 20, 1, false, BrushTipKind.Pencil), (50, 50));
+
+        for (int y = 0; y < 100; y++)
+        {
+            for (int x = 0; x < 100; x++)
+            {
+                if (x is < 50 or >= 55 || y is < 50 or >= 55)
+                {
+                    Assert.False(IsOpaque(layer.Pixels, x, y));
+                }
+            }
+        }
+
+        Assert.True(IsOpaque(layer.Pixels, 50, 50));
+    }
+
+    [Fact]
     public void StrokeNearEdge_IsClippedToCanvas()
     {
         var (doc, layer) = NewDoc(20, 20);

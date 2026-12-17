@@ -8,6 +8,7 @@ using Avalonia.VisualTree;
 using PainT.App.ViewModels;
 using PainT.App.Views;
 using PainT.Core;
+using PainT.Core.Raster;
 
 namespace PainT.App.Tests;
 
@@ -84,6 +85,43 @@ public class ToolTests
 
         Assert.InRange(layer.Pixels.GetPixel(50, 50).A, 127, 129);
         Assert.Equal("Brush Stroke", vm.Document.Document.History.UndoName);
+    }
+
+    [AvaloniaFact]
+    public void BrushTool_UsesSelectedTipPreset()
+    {
+        var (window, canvas) = Start();
+        var vm = window.ViewModel;
+        vm.Tools.Single(t => t.Kind == ToolKind.Brush).SelectCommand.Execute(null);
+        vm.Settings.SelectedBrushTipPreset = BrushTips.Pencil;
+        var layer = vm.Document!.Document.ActiveLayer!;
+
+        var point = ToWindow(window, canvas, 50, 50);
+        window.MouseDown(point, MouseButton.Left);
+        window.MouseUp(point, MouseButton.Left);
+
+        var painted = (from y in Enumerable.Range(0, layer.Pixels.Height)
+                       from x in Enumerable.Range(0, layer.Pixels.Width)
+                       where layer.Pixels.GetPixel(x, y).A != 0
+                       select (x, y)).ToList();
+        Assert.Equal(16, painted.Max(p => p.x) - painted.Min(p => p.x) + 1);
+        Assert.Equal(32, painted.Max(p => p.y) - painted.Min(p => p.y) + 1);
+    }
+
+    [AvaloniaFact]
+    public void BrushSettings_ExposeNamedTipPresets()
+    {
+        var settings = new ToolSettingsViewModel();
+
+        Assert.Equal(new[] { "Round", "Pencil (16×32)", "Chalk (16×32)", "Cell (164×164)" }, settings.BrushTipPresets.Select(preset => preset.Name));
+        Assert.True(settings.ShowBrushSize);
+        settings.SelectedBrushTipPreset = BrushTips.Pencil;
+        Assert.False(settings.ShowBrushSize);
+        Assert.True(settings.ShowBrushTipSize);
+        Assert.Equal("Tip: 16 × 32 px", settings.BrushTipSizeText);
+        settings.SelectedBrushTipPreset = BrushTips.Chalk;
+        Assert.Equal(BrushTipKind.Chalk, settings.BrushTip);
+        Assert.Equal("Tip: 16 × 32 px", settings.BrushTipSizeText);
     }
 
     [AvaloniaFact]
