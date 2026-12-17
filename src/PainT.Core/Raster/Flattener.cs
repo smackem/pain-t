@@ -65,7 +65,8 @@ public static class Flattener
 
             var over = Blend.Over(
                 new Rgba32(dst[i], dst[i + 1], dst[i + 2], dst[i + 3]),
-                new Rgba32(src[i], src[i + 1], src[i + 2], (byte)a));
+                new Rgba32(src[i], src[i + 1], src[i + 2], (byte)a),
+                layer.BlendMode);
             dst[i] = over.R;
             dst[i + 1] = over.G;
             dst[i + 2] = over.B;

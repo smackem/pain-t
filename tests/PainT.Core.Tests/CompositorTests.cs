@@ -68,6 +68,45 @@ public class CompositorTests
         Assert.Equal(r, b);
     }
 
+    [Theory]
+    [InlineData(LayerBlendMode.Multiply, 78, 78, 10)]
+    [InlineData(LayerBlendMode.Divide, 255, 128, 255)]
+    [InlineData(LayerBlendMode.Add, 255, 255, 100)]
+    [InlineData(LayerBlendMode.Subtract, 100, 0, 0)]
+    [InlineData(LayerBlendMode.Xor, 172, 172, 0)]
+    public void LayerBlendMode_CompositesExpectedColor(LayerBlendMode mode, byte red, byte green, byte blue)
+    {
+        var doc = Document.Create(1, 1, new Rgba32(200, 100, 50, 255));
+        var top = doc.AddLayer("Top");
+        top.Pixels.Fill(new Rgba32(100, 200, 50, 255));
+        top.BlendMode = mode;
+
+        using var comp = new Compositor(doc);
+        comp.Refresh();
+
+        Assert.Equal(((byte)blue, (byte)green, (byte)red, (byte)255), Px(comp, 0, 0));
+        Assert.Equal(new Rgba32(red, green, blue, 255), Flattener.Flatten(doc).GetPixel(0, 0));
+    }
+
+    [Fact]
+    public void LayerBlendMode_RespectsLayerOpacity()
+    {
+        var doc = Document.Create(1, 1, Rgba32.White);
+        var top = doc.AddLayer("Top");
+        top.Pixels.Fill(Rgba32.Black);
+        top.BlendMode = LayerBlendMode.Multiply;
+        top.Opacity = 0.5;
+
+        using var comp = new Compositor(doc);
+        comp.Refresh();
+
+        var (b, g, r, a) = Px(comp, 0, 0);
+        Assert.Equal((byte)255, a);
+        Assert.InRange(r, 127, 128);
+        Assert.Equal(r, g);
+        Assert.Equal(r, b);
+    }
+
     [Fact]
     public void SemiTransparentPixel_IsPremultiplied()
     {

@@ -78,13 +78,13 @@ public sealed class Document
     /// <summary>Raised when a region of the composite changed and must be redrawn.</summary>
     public event Action<IntRect>? Invalidated;
 
-    /// <summary>Raised when the layer list, order, visibility, opacity or active layer changed.</summary>
+    /// <summary>Raised when the layer list, order, visibility, opacity, blend mode or active layer changed.</summary>
     public event EventHandler? StructureChanged;
 
     /// <summary>Raised when only the active layer changed.</summary>
     public event EventHandler? ActiveLayerChanged;
 
-    /// <summary>Raised when the name, visibility, opacity or lock of a layer changed (the layer list is unchanged).</summary>
+    /// <summary>Raised when layer properties change without changing the layer list.</summary>
     public event EventHandler? LayerPropertiesChanged;
 
     public event EventHandler? DirtyChanged;
@@ -342,6 +342,7 @@ public sealed class Document
         {
             Visible = source.Visible,
             Opacity = source.Opacity,
+            BlendMode = source.BlendMode,
             Locked = source.Locked,
         };
         StructuralEdit("Duplicate Layer", () =>
@@ -365,7 +366,10 @@ public sealed class Document
 
         var below = _layers[index - 1];
         var above = _layers[index];
-        var merged = new Layer(below.Name, Flattener.MergeLayers(below, above));
+        var merged = new Layer(below.Name, Flattener.MergeLayers(below, above))
+        {
+            BlendMode = below.BlendMode,
+        };
         StructuralEdit("Merge Layer Down", () =>
         {
             _layers[index - 1] = merged;
@@ -448,6 +452,16 @@ public sealed class Document
 
     public void SetLayerOpacity(Layer layer, double opacity) =>
         SetLayerProperty(layer, "Layer Opacity", static l => l.Opacity, static (l, v) => l.Opacity = v, Math.Clamp(opacity, 0, 1));
+
+    public void SetLayerBlendMode(Layer layer, LayerBlendMode blendMode)
+    {
+        if (!Enum.IsDefined(blendMode))
+        {
+            throw new ArgumentOutOfRangeException(nameof(blendMode), blendMode, "Unknown layer blend mode.");
+        }
+
+        SetLayerProperty(layer, "Layer Blend Mode", static l => l.BlendMode, static (l, v) => l.BlendMode = v, blendMode);
+    }
 
     /// <summary>Changes the opacity without recording history, for live slider feedback. Finish with <see cref="CommitLayerOpacity"/>.</summary>
     public void PreviewLayerOpacity(Layer layer, double opacity)

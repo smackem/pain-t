@@ -1,7 +1,7 @@
 namespace PainT.Core.Raster;
 
 /// <summary>
-/// Composites visible layers (top to bottom semantics, normal alpha blending) into a cached
+/// Composites visible layers (bottom to top) into a cached
 /// premultiplied BGRA buffer, recomputing only dirty rectangles.
 /// </summary>
 public sealed class Compositor : IDisposable
@@ -80,7 +80,14 @@ public sealed class Compositor : IDisposable
                 continue;
             }
 
-            BlendLayer(layer.Pixels.Data, opacity, rect);
+            if (layer.BlendMode == LayerBlendMode.Normal)
+            {
+                BlendLayer(layer.Pixels.Data, opacity, rect);
+            }
+            else
+            {
+                BlendLayerWithMode(layer.Pixels.Data, opacity, layer.BlendMode, rect);
+            }
         }
     }
 
@@ -118,6 +125,35 @@ public sealed class Compositor : IDisposable
                 dst[i + 1] = (byte)(Blend.Div255(src[i + 1] * sa) + Blend.Div255(dst[i + 1] * inv));
                 dst[i + 2] = (byte)(Blend.Div255(src[i] * sa) + Blend.Div255(dst[i + 2] * inv));
                 dst[i + 3] = (byte)(sa + Blend.Div255(dst[i + 3] * inv));
+            }
+        }
+    }
+
+    private void BlendLayerWithMode(byte[] src, int opacity, LayerBlendMode mode, IntRect rect)
+    {
+        var dst = Buffer;
+        for (int y = rect.Y; y < rect.Bottom; y++)
+        {
+            int i = ((y * Width) + rect.X) * 4;
+            for (int x = 0; x < rect.Width; x++, i += 4)
+            {
+                int sourceAlpha = src[i + 3];
+                if (sourceAlpha == 0)
+                {
+                    continue;
+                }
+
+                int sa = opacity == 255 ? sourceAlpha : Blend.Div255(sourceAlpha * opacity);
+                if (sa == 0)
+                {
+                    continue;
+                }
+
+                int da = dst[i + 3];
+                dst[i] = Blend.CompositePremultipliedChannel(dst[i], da, src[i + 2], sa, mode);
+                dst[i + 1] = Blend.CompositePremultipliedChannel(dst[i + 1], da, src[i + 1], sa, mode);
+                dst[i + 2] = Blend.CompositePremultipliedChannel(dst[i + 2], da, src[i], sa, mode);
+                dst[i + 3] = (byte)(sa + Blend.Div255(da * (255 - sa)));
             }
         }
     }

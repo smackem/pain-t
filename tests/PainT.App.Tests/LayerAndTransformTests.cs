@@ -158,6 +158,40 @@ public class LayerAndTransformTests
     }
 
     [AvaloniaFact]
+    public void LayerBlendMode_FromPanelViewModel_IsUndoable()
+    {
+        var vm = new MainViewModel(new FakeDialogs());
+        vm.CreateDocument(new NewDocumentOptions(10, 10, BackgroundKind.White));
+        var layer = vm.Document!.ActiveLayer!;
+
+        Assert.Contains(LayerBlendMode.Multiply, layer.BlendModes.Cast<LayerBlendMode>());
+        layer.BlendMode = LayerBlendMode.Multiply;
+        Assert.Equal(LayerBlendMode.Multiply, layer.Layer.BlendMode);
+
+        vm.UndoCommand.Execute(null);
+        Assert.Equal(LayerBlendMode.Normal, layer.BlendMode);
+        vm.RedoCommand.Execute(null);
+        Assert.Equal(LayerBlendMode.Multiply, layer.BlendMode);
+    }
+
+    [AvaloniaFact]
+    public void LayerPanelBlendModeSelector_BindsAllModes()
+    {
+        var (window, _) = Start();
+        var panel = window.GetVisualDescendants().OfType<LayerPanel>().Single();
+        var selector = panel.GetVisualDescendants().OfType<ComboBox>().Single();
+
+        Assert.Equal(Enum.GetValues<LayerBlendMode>(), selector.Items.Cast<LayerBlendMode>());
+        Assert.Equal(LayerBlendMode.Normal, selector.SelectedItem);
+
+        selector.SelectedItem = LayerBlendMode.Xor;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(LayerBlendMode.Xor, selector.SelectedItem);
+        Assert.Equal(LayerBlendMode.Xor, window.ViewModel.Document!.Document.ActiveLayer!.BlendMode);
+    }
+
+    [AvaloniaFact]
     public void SelectingLayerInPanel_ChangesPaintTarget()
     {
         var (window, canvas) = Start();

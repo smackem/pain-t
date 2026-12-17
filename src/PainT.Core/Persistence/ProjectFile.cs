@@ -59,6 +59,7 @@ public static partial class ProjectFile
                 Name = layer.Name,
                 Visible = layer.Visible,
                 Opacity = layer.Opacity,
+                BlendMode = layer.BlendMode,
                 Locked = layer.Locked,
                 File = file,
                 Sha256 = Convert.ToHexStringLower(SHA256.HashData(data)),
@@ -177,6 +178,7 @@ public static partial class ProjectFile
             {
                 Visible = meta.Visible,
                 Opacity = meta.Opacity,
+                BlendMode = meta.BlendMode,
                 Locked = meta.Locked,
             };
             document.InsertLayer(layer);
@@ -265,6 +267,11 @@ public static partial class ProjectFile
             if (double.IsNaN(layer.Opacity) || layer.Opacity < 0 || layer.Opacity > 1)
             {
                 throw new ProjectFormatException("A layer has an invalid opacity.");
+            }
+
+            if (!Enum.IsDefined(layer.BlendMode))
+            {
+                throw new ProjectFormatException("A layer has an invalid blend mode.");
             }
 
             if (layer.Name is { Length: > MaxNameLength })

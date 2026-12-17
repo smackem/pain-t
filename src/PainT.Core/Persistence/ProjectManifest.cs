@@ -45,6 +45,10 @@ public sealed class ProjectLayerEntry
     [JsonPropertyName("opacity")]
     public double Opacity { get; set; } = 1.0;
 
+    [JsonPropertyName("blendMode")]
+    [JsonConverter(typeof(JsonStringEnumConverter<LayerBlendMode>))]
+    public LayerBlendMode BlendMode { get; set; } = LayerBlendMode.Normal;
+
     [JsonPropertyName("locked")]
     public bool Locked { get; set; }
 

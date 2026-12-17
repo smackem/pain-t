@@ -11,7 +11,7 @@ The full specification is in [`PLAN.md`](PLAN.md).
 - Flood fill with tolerance, rectangle selection and magic wand (replace / add / subtract); pixel edits respect the active selection
 - Fill a selection with the foreground or background colour
 - Move the selection outline (arrow keys nudge), move and resize selected pixels with handles (nearest neighbour)
-- Layers: add, rename, reorder, duplicate, delete, hide, lock, opacity, merge down and flatten image
+- Layers: add, rename, reorder, duplicate, delete, hide, lock, opacity, Normal/Multiply/Divide/Add/Subtract/Xor blend modes, merge down and flatten image
 - Resize the full image with nearest-neighbour, bilinear or bicubic interpolation, or resize the canvas while keeping existing pixels anchored at the top-left
 - Selection-aware Filters menu: Invert Colors, Black and White, Brighten, Darken, Gaussian Blur and Median Blur. Filters affect the editable active layer; parameterized filters have adjustable settings.
 - Clipboard: copy, cut, paste as floating selection or as a new layer (alpha preserved where the OS allows)
@@ -38,7 +38,7 @@ Cmd on macOS, Ctrl on Windows and Linux.
 ## The `.s2d` project format
 
 A ZIP archive containing `manifest.json` (format id, version, canvas size, ordered layers with name, visibility,
-opacity, lock state and SHA-256) and one raw straight-alpha RGBA file per layer under `layers/`. Opening validates
+opacity, blend mode, lock state and SHA-256) and one raw straight-alpha RGBA file per layer under `layers/`. Opening validates
 dimensions, memory use, archive paths and hashes before allocating pixel data. Saving never flattens the project.
 
 ## Build and test

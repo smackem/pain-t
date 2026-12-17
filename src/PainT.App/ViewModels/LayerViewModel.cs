@@ -5,6 +5,7 @@ namespace PainT.App.ViewModels;
 
 public sealed class LayerViewModel(DocumentViewModel owner, Layer layer) : ObservableObject
 {
+    private static readonly LayerBlendMode[] BlendModeValues = Enum.GetValues<LayerBlendMode>();
     private double? _opacityStart;
 
     public Layer Layer { get; } = layer;
@@ -17,6 +18,18 @@ public sealed class LayerViewModel(DocumentViewModel owner, Layer layer) : Obser
             owner.PrepareForEdit?.Invoke();
             owner.Document.RenameLayer(Layer, value);
             Refresh();
+        }
+    }
+
+    public IReadOnlyList<LayerBlendMode> BlendModes => BlendModeValues;
+
+    public LayerBlendMode BlendMode
+    {
+        get => Layer.BlendMode;
+        set
+        {
+            owner.PrepareForEdit?.Invoke();
+            owner.Document.SetLayerBlendMode(Layer, value);
         }
     }
 

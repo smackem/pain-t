@@ -72,11 +72,13 @@ public class LayerTests
         var doc = ThreeLayers();
         doc.Layers[1].Opacity = 0.4;
         doc.Layers[1].Visible = false;
+        doc.Layers[1].BlendMode = LayerBlendMode.Divide;
         var copy = doc.DuplicateLayer(1);
         Assert.Equal(["Bottom", "Middle", "Middle copy", "Top"], Names(doc));
         Assert.Equal(doc.Layers[1].Pixels.Data, copy.Pixels.Data);
         Assert.NotSame(doc.Layers[1].Pixels, copy.Pixels);
         Assert.Equal(0.4, copy.Opacity);
+        Assert.Equal(LayerBlendMode.Divide, copy.BlendMode);
         Assert.False(copy.Visible);
         Assert.Same(copy, doc.ActiveLayer);
 
@@ -84,6 +86,26 @@ public class LayerTests
         Assert.NotEqual(doc.Layers[1].Pixels.Data, copy.Pixels.Data);
         doc.History.Undo();
         Assert.Equal(3, doc.Layers.Count);
+    }
+
+    [Fact]
+    public void SetLayerBlendMode_IsUndoableAndInvalidatesComposite()
+    {
+        var doc = Document.Create(2, 2, Rgba32.White);
+        var layer = doc.ActiveLayer!;
+        var invalidated = new List<IntRect>();
+        doc.Invalidated += invalidated.Add;
+
+        doc.SetLayerBlendMode(layer, LayerBlendMode.Multiply);
+
+        Assert.Equal(LayerBlendMode.Multiply, layer.BlendMode);
+        Assert.Equal(1, doc.History.UndoCount);
+        Assert.Contains(doc.Bounds, invalidated);
+        doc.History.Undo();
+        Assert.Equal(LayerBlendMode.Normal, layer.BlendMode);
+        doc.History.Redo();
+        Assert.Equal(LayerBlendMode.Multiply, layer.BlendMode);
+        Assert.Throws<ArgumentOutOfRangeException>(() => doc.SetLayerBlendMode(layer, (LayerBlendMode)999));
     }
 
     [Fact]
@@ -142,6 +164,20 @@ public class LayerTests
         Assert.Same(merged, Assert.Single(doc.Layers));
         compositor.Refresh();
         Assert.Equal(originalComposite, compositor.Buffer);
+    }
+
+    [Fact]
+    public void MergeLayerDown_AppliesUpperLayerBlendMode()
+    {
+        var doc = Document.Create(1, 1, new Rgba32(200, 100, 50, 255));
+        var above = doc.CreateLayer("Above");
+        above.Pixels.Fill(new Rgba32(100, 200, 50, 255));
+        above.BlendMode = LayerBlendMode.Multiply;
+
+        Assert.True(doc.MergeLayerDown(1));
+
+        var merged = Assert.Single(doc.Layers);
+        Assert.Equal(new Rgba32(78, 78, 10, 255), merged.Pixels.GetPixel(0, 0));
     }
 
     [Fact]

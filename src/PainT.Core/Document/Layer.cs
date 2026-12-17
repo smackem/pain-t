@@ -18,6 +18,8 @@ public sealed class Layer
     /// <summary>Layer opacity in the range 0..1.</summary>
     public double Opacity { get; set; } = 1.0;
 
+    public LayerBlendMode BlendMode { get; set; } = LayerBlendMode.Normal;
+
     public bool Locked { get; set; }
 
     public PixelBuffer Pixels { get; internal set; }

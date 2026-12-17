@@ -24,6 +24,7 @@ public sealed class ProjectFileTests : IDisposable
 
         var mid = doc.AddLayer("Middle");
         mid.Opacity = 0.37;
+        mid.BlendMode = LayerBlendMode.Divide;
         mid.Visible = false;
         rng.NextBytes(mid.Pixels.Data);
         // Transparent pixels that still carry colour data must survive exactly.
@@ -33,6 +34,7 @@ public sealed class ProjectFileTests : IDisposable
         }
 
         var top = doc.AddLayer("Top");
+        top.BlendMode = LayerBlendMode.Xor;
         top.Locked = true;
         top.Pixels.Fill(new IntRect(5, 5, 10, 10), new Rgba32(0, 0, 255, 128));
         doc.ActiveLayerIndex = 1;
@@ -52,6 +54,7 @@ public sealed class ProjectFileTests : IDisposable
             Assert.Equal(e.Visible, a.Visible);
             Assert.Equal(e.Locked, a.Locked);
             Assert.Equal(e.Opacity, a.Opacity);
+            Assert.Equal(e.BlendMode, a.BlendMode);
             Assert.Equal(e.Pixels.Data, a.Pixels.Data);
         }
 
@@ -113,6 +116,8 @@ public sealed class ProjectFileTests : IDisposable
         Assert.Equal(37, root.GetProperty("width").GetInt32());
         var layers = root.GetProperty("layers");
         Assert.Equal(3, layers.GetArrayLength());
+        Assert.Equal("Divide", layers[1].GetProperty("blendMode").GetString());
+        Assert.Equal("Xor", layers[2].GetProperty("blendMode").GetString());
         string file = layers[0].GetProperty("file").GetString()!;
         Assert.Matches("^layers/[0-9a-f]{32}\\.bin$", file);
         Assert.Equal(64, layers[0].GetProperty("sha256").GetString()!.Length);

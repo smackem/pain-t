@@ -8,6 +8,10 @@
     <StackPanel DockPanel.Dock="Bottom" Margin="8" Spacing="6" IsVisible="{Binding HasActiveLayer}">
       <TextBlock Text="Layer properties" FontWeight="SemiBold" />
       <TextBox Text="{Binding ActiveLayer.Name, Mode=TwoWay}" Watermark="Layer name" />
+      <TextBlock Text="Blend mode" />
+      <ComboBox ItemsSource="{Binding ActiveLayer.BlendModes}"
+                SelectedItem="{Binding ActiveLayer.BlendMode, Mode=TwoWay}"
+                MinWidth="120" />
       <TextBlock Text="{Binding ActiveLayer.OpacityText}" />
       <Slider x:Name="OpacitySlider" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"
               Value="{Binding ActiveLayer.OpacityPercent, Mode=TwoWay}"
